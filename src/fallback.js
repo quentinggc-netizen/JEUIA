@@ -25,6 +25,15 @@ const OBJECTS = [
   { keys: ['pilier', 'colonne'], object: 'column', count: 4, radius: 16, replies: ["Des colonnes de pierre se dressent.", "Un temple commence peut-être."] },
   { keys: ['statue'], object: 'statue', count: 1, radius: 10, replies: ["Une statue de pierre semble te regarder.", "Quelqu'un a sculpté ça. Ou moi."] },
   { keys: ['pont'], object: 'bridge', count: 1, radius: 12, replies: ["Un pont enjambe le vide.", "On peut traverser maintenant."] },
+  { keys: ['chateau', 'castle'], object: 'castle', count: 1, radius: 25, replies: ["Un château se dresse dans le void.", "Les murailles sortent de terre."] },
+  { keys: ['moulin', 'windmill'], object: 'windmill', count: 1, radius: 15, replies: ["Un moulin tourne lentement.", "Ses ailes battent le noir."] },
+  { keys: ['phare', 'lighthouse'], object: 'lighthouse', count: 1, radius: 25, replies: ["Un phare s'allume au loin.", "Sa lumière balaie le void."] },
+  { keys: ['fontaine', 'fountain'], object: 'fountain', count: 1, radius: 10, replies: ["Une fontaine jaillit au centre.", "L'eau brille dans le noir."] },
+  { keys: ['bateau', 'boat', 'voilier', 'ship'], object: 'boat', count: 1, radius: 15, replies: ["Un bateau flotte dans le void.", "Il tangue doucement."] },
+  { keys: ['reverbere', 'lampadaire', 'lamppost', 'lampadaire'], object: 'lamppost', count: 4, radius: 18, replies: ["Des lampadaires s'allument.", "Une allée de lumière apparaît."] },
+  { keys: ['robot'], object: 'robot', count: 1, radius: 8, replies: ["Un robot apparaît, yeux brillants.", "Il te fait un signe."] },
+  { keys: ['fusee', 'rocket'], object: 'rocket', count: 1, radius: 15, replies: ["Une fusée se dresse, prête au départ.", "Elle brille dans le noir."] },
+  { keys: ['banc', 'bench'], object: 'bench', count: 3, radius: 10, replies: ["Des bancs apparaissent.", "On peut s'asseoir et regarder."] },
 ];
 
 const SKIES = [
@@ -47,6 +56,19 @@ const CLEAR = { keys: ['efface tout', 'tout supprimer', 'recommencer', 'reset', 
 const GREETINGS = { keys: ['bonjour', 'salut', 'hello', 'coucou', 'hey', 'qui es-tu', 'tu es qui', 'comment vas-tu', 'ca va'], replies: ["Je suis l'Entretien. Seule avec toi dans le void. Demande-moi de créer quelque chose.", "Salut. Dis-moi ce que tu veux voir exister."] };
 
 const HELP = { keys: ['aide', 'help', 'que peux-tu', 'commandes', 'creer quoi', 'quoi faire'], replies: ["Essaie : « crée une forêt », « fais nuit », « ajoute de la pluie », « crée une ville », « la lune », « efface tout »."] };
+
+const COLORS = {
+  rouge: '#cc3333', red: '#cc3333',
+  bleu: '#3366cc', blue: '#3366cc',
+  vert: '#33aa55', green: '#33aa55',
+  jaune: '#e6c832', yellow: '#e6c832', or: '#e6a832', gold: '#e6a832',
+  noir: '#26262e', black: '#26262e',
+  blanc: '#eeeeee', white: '#eeeeee',
+  rose: '#ff7fb0', pink: '#ff7fb0',
+  orange: '#ff8833',
+  violet: '#8855cc', purple: '#8855cc',
+  marron: '#8a5a33', brown: '#8a5a33',
+};
 
 const NO_ACTION = [
   "Dis-moi quoi créer — une forêt, une ville, la pluie, la lune…",
@@ -73,9 +95,19 @@ export function fallbackRespond(raw) {
     actions.push({ type: 'fog', density: FOG.density });
     reply = reply || pick(FOG.replies);
   }
+  let color = null;
+  for (const [k, v] of Object.entries(COLORS)) {
+    if (wordMatch(t, [k])) { color = v; break; }
+  }
+  let radiusOverride = null;
+  if (wordMatch(t, ['pres de moi', 'ici', 'tout pres', 'a cote de moi', 'juste ici'])) radiusOverride = 4;
+  if (wordMatch(t, ['loin', 'horizon', 'tres loin', 'au loin'])) radiusOverride = 45;
+
   for (const o of OBJECTS) {
     if (wordMatch(t, o.keys)) {
-      actions.push({ type: 'spawn', object: o.object, count: o.count, radius: o.radius });
+      const a = { type: 'spawn', object: o.object, count: o.count, radius: radiusOverride || o.radius };
+      if (color) a.color = color;
+      actions.push(a);
       if (o.sky) actions.push({ type: 'sky', mode: o.sky });
       reply = reply || pick(o.replies);
     }

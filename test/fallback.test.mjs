@@ -33,4 +33,19 @@ r = fallbackRespond('la mer et les montagnes, stp');
 assert.ok(r.actions.some((a) => a.object === 'lake'));
 assert.ok(r.actions.some((a) => a.object === 'mountain'));
 
+r = fallbackRespond('crée une maison rouge près de moi');
+let sp = r.actions.find((a) => a.type === 'spawn');
+assert.equal(sp.object, 'house');
+assert.equal(sp.color, '#cc3333');
+assert.equal(sp.radius, 4);
+
+r = fallbackRespond('un château au loin');
+sp = r.actions.find((a) => a.type === 'spawn');
+assert.equal(sp.object, 'castle');
+assert.equal(sp.radius, 45);
+
+r = fallbackRespond('crée un robot et un phare');
+assert.ok(r.actions.some((a) => a.object === 'robot'));
+assert.ok(r.actions.some((a) => a.object === 'lighthouse'));
+
 console.log('fallback tests OK');

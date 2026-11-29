@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { World } from './world.js';
 import { Entity } from './entity.js';
 import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.js';
-import { speak, stopSpeaking, voiceAvailable } from './voice.js';
+import { speak, stopSpeaking, voiceAvailable, listVoices } from './voice.js';
 import { MusicBox } from './music.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.3.2';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -264,8 +264,28 @@ document.querySelectorAll('#config .presets button').forEach((b) => {
     document.getElementById('model').value = p.model;
   });
 });
+const voiceSelect = document.getElementById('voiceSelect');
+function refreshVoiceSelect() {
+  if (!voiceSelect || !voiceAvailable()) return;
+  const cur = localStorage.getItem('entretien.voiceName') || '';
+  const vs = listVoices();
+  voiceSelect.innerHTML = '<option value="">Automatique (meilleure voix)</option>' +
+    vs.map((v) => `<option value="${v.name}"${v.name === cur ? ' selected' : ''}>${v.name} (${v.lang})</option>`).join('');
+}
+if (voiceSelect) {
+  voiceSelect.addEventListener('change', () => {
+    localStorage.setItem('entretien.voiceName', voiceSelect.value);
+    if (voiceSelect.value) speak('Voix sélectionnée.');
+  });
+  if (voiceAvailable()) {
+    refreshVoiceSelect();
+    window.speechSynthesis.onvoiceschanged = refreshVoiceSelect;
+  }
+}
+
 document.getElementById('configBtn').addEventListener('click', () => {
   refreshMicInfo();
+  refreshVoiceSelect();
   document.getElementById('useLLM').checked = !!config.useLLM;
   document.getElementById('endpoint').value = config.endpoint;
   document.getElementById('model').value = config.model;

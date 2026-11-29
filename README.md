@@ -32,8 +32,17 @@ Puis ouvrir [http://localhost:8000](http://localhost:8000). Avec Electron : `npm
 - Entrée ou T : parler à l'entité · Échap : relâcher la souris
 - ⚙ (haut droite) : configurer l'IA
 
-## Voix, musique et mémoire de l'entité (v0.3.0)
-- **🔊 Voix d'IA** (bouton HUD, persisté) : chaque réponse de l'entité est lue à voix haute (Web Speech API, voix fr si dispo, pitch grave). Sans voix dispo, le bouton reste inactif.
+## Voix, musique et mémoire de l'entité (v0.3.0+)
+- **🔊 Voix d'IA** (bouton HUD, persisté) : chaque réponse de l'entité est lue à voix haute (Web Speech API, pitch grave). ⚙ permet de **choisir la voix** ; par défaut la meilleure voix disponible est sélectionnée automatiquement (préférence « neural/natural/cloud », puis voix fr). Pour une vraie voix neuronale (Edge TTS, Kokoro local, ElevenLabs), voir « Pistes d'évolution ».
+- **🎵 Musique de fond** (bouton HUD, persisté) : ambient générative en WebAudio (aucun fichier audio) — accords lents + arpèges, démarre au premier clic/entrée dans le void.
+- **Mémoire** : à chaque message, l'entité reçoit l'**état actuel du monde** (`world.describeState()` : ciel, météo, chaque objet posé avec ses coordonnées) + les 8 derniers échanges. Elle ne recrée pas ce qui existe déjà.
+- **Création stricte** : le prompt système impose de ne créer/modifier/effacer **que** ce qui est demandé explicitement ; sinon `actions` est vide.
+
+## Modèles 3D riches (v0.3.2)
+- 9 nouveaux modèles composés : **château, moulin (ailes animées), phare lumineux, fontaine, bateau, lampadaires, robot, fusée, banc** — en plus des 18 existants. Essaie : « crée un château », « un robot près de moi », « des lampadaires rouges ».
+- L'IA peut préciser **couleur** (`color: "#rrggbb"`), **taille** (`scale`) et **position exacte** (`at: {"x","z"}` relatifs au joueur) : « une maison bleue à 3 m devant moi ».
+- Action **`build`** : l'IA compose n'importe quel modèle personnalisé pièce par pièce (box/cyl/cone/sphere/icosa avec pos/rot/couleur) — ex. « crée une fusée » ou « un petit vaisseau spatial ».
+- Côté parser local : couleurs FR/EN reconnues (« rouge », « blue »…) et « près de moi » / « au loin ».
 - **🎵 Musique de fond** (bouton HUD, persisté) : ambient générative en WebAudio (aucun fichier audio) — accords lents + arpèges, démarre au premier clic/entrée dans le void.
 - **Mémoire** : à chaque message, l'entité reçoit l'**état actuel du monde** (`world.describeState()` : ciel, météo, objets posés avec coordonnées) + les 8 derniers échanges. Elle ne recrée pas ce qui existe déjà.
 - **Création stricte** : le prompt système impose de ne créer/modifier/effacer **que** ce qui est demandé explicitement ; sinon `actions` est vide.
@@ -97,9 +106,9 @@ node --check src/main.js          # vérif syntaxe des modules
 
 ## Pistes d'évolution
 
-- Mémoire de conversation renvoyée à l'IA (contexte long, personnalité qui évolue)
+- **Voix neuronale** : remplacer le TTS système par Edge TTS (gratuit, voix Microsoft neural) ou Kokoro en local, ElevenLabs en API
+- **Vrais modèles 3D** : charger des fichiers glTF/GLB placés par l'IA (dossier `models/`), ou génération image→3D via API externe (coûteuse)
 - Sauvegarde / export du monde en JSON, rechargement d'une partie
 - Multijoueur : plusieurs joueurs, même entité, même monde partagé
 - Terrain et biomes procéduraux plus riches
-- Voix de l'entité (TTS) et ambiances sonores
 - Objectifs ou quêtes proposés par l'entité elle-même
