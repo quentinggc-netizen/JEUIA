@@ -277,9 +277,9 @@ export class World {
     this.stars = new THREE.Points(geo, this.starMat);
     scene.add(this.stars);
 
-    const grid = new THREE.GridHelper(400, 80, 0x1f5f4f, 0x0f2f28);
+    const grid = new THREE.GridHelper(400, 80, 0x2affcc, 0x14523f);
     grid.material.transparent = true;
-    grid.material.opacity = 0.7;
+    grid.material.opacity = 0.35;
     scene.add(grid);
   }
 

@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import { parseLLMReply } from '../src/entity.js';
+import { parseLLMReply, contentToText } from '../src/entity.js';
+
+assert.equal(contentToText('texte'), 'texte');
+assert.equal(contentToText([{ type: 'text', text: 'Salut ' }, { type: 'text', text: 'toi' }]), 'Salut toi');
+assert.equal(contentToText([{ type: 'text', text: '{"reply":"ok","actions":[]}' }]), '{"reply":"ok","actions":[]}');
+assert.equal(contentToText(null), '');
+assert.equal(contentToText(undefined), '');
 
 let r = parseLLMReply('```json\n{"reply":"Salut","actions":[{"type":"spawn","object":"tree","count":5}]}\n```');
 assert.equal(r.reply, 'Salut');

@@ -54,7 +54,7 @@ Pour brancher une vraie IA : ⚙ → préréglage **Mistral AI** (bouton), puis 
 Sans clé (hors endpoint local), le jeu passe directement en mode local hors-ligne.
 
 ### Dépannage : fond noir, rien ne s'affiche en 3D
-- L'exe force le rendu logiciel (SwiftShader) : `disable-gpu` + `enable-unsafe-swiftshader` dans `main.cjs`, donc la 3D marche même sans carte graphique / en VM. Sur un PC avec bon GPU, tu peux retirer ces deux lignes pour de meilleures perfs.
+- L'exe utilise ta **carte graphique** normalement ; `enable-unsafe-swiftshader` dans `main.cjs` n'est qu'un **secours** (rendu logiciel) si aucun GPU n'est disponible. Pour forcer le rendu logiciel : ajouter `app.commandLine.appendSwitch('disable-gpu')` dans `main.cjs`.
 - Toute erreur JS s'affiche désormais en bandeau rouge en haut de la fenêtre (pas besoin de F12).
 - Si WebGL est vraiment indisponible : bandeau « WebGL indisponible », le chat et les créations restent actifs (mode local).
 

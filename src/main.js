@@ -3,7 +3,7 @@ import { World } from './world.js';
 import { Entity } from './entity.js';
 import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');

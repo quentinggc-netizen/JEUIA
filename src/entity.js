@@ -42,6 +42,13 @@ function extractJson(raw) {
   return null;
 }
 
+export function contentToText(c) {
+  if (c == null) return '';
+  if (typeof c === 'string') return c;
+  if (Array.isArray(c)) return c.map((p) => (typeof p === 'string' ? p : p?.text ?? '')).join('');
+  return String(c);
+}
+
 export function parseLLMReply(content) {
   const raw = String(content || '').trim();
   if (!raw) return { reply: SILENT, actions: [] };
@@ -97,7 +104,7 @@ export class Entity {
         throw new Error(detail);
       }
       const data = await res.json();
-      const content = data?.choices?.[0]?.message?.content ?? '';
+      const content = contentToText(data?.choices?.[0]?.message?.content);
       return parseLLMReply(content);
     } catch (err) {
       const reason = err?.name === 'AbortError' ? 'délai dépassé (30 s)' : err?.message || 'erreur inconnue';
