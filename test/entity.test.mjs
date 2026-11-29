@@ -31,6 +31,12 @@ assert.equal(r.actions[0].object, 'rock');
 
 r = parseLLMReply('[{"type":"spawn","object":"tree","count":4},{"type":"sky","mode":"day"}]');
 assert.equal(r.actions.length, 2);
+assert.notEqual(r.reply, '(l\'entité reste silencieuse)');
+
+r = parseLLMReply('{"reply":[{"foo":1},{"bar":2}],"actions":[{"type":"spawn","object":"house"}]}');
+assert.equal(r.actions.length, 1);
+assert.ok(r.reply.length > 0);
+assert.ok(!r.reply.includes('[object Object]'));
 
 r = parseLLMReply('{"reply":{"content":"imbriqué"},"actions":[]}');
 assert.equal(r.reply, 'imbriqué');

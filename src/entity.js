@@ -49,10 +49,10 @@ export function parseLLMReply(content) {
   if (parsed == null) return { reply: raw, actions: [] };
   if (Array.isArray(parsed)) {
     const actions = parsed.filter(isAction);
-    return actions.length ? { reply: SILENT, actions } : { reply: raw, actions: [] };
+    return actions.length ? { reply: "C'est fait. Regarde autour de toi.", actions } : { reply: raw, actions: [] };
   }
-  const reply = toText(parsed.reply) || SILENT;
   const actions = Array.isArray(parsed.actions) ? parsed.actions.filter(isAction) : [];
+  const reply = toText(parsed.reply) || (actions.length ? "C'est fait. Regarde autour de toi." : SILENT);
   if (reply === SILENT && !actions.length) return { reply: raw, actions: [] };
   return { reply, actions };
 }

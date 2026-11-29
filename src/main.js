@@ -3,6 +3,8 @@ import { World } from './world.js';
 import { Entity } from './entity.js';
 import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.js';
 
+const VERSION = '0.2.0';
+
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
 const enterBtn = document.getElementById('enter');
@@ -272,4 +274,7 @@ window.addEventListener('resize', () => {
   if (glOK) renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-addMessage('entite', "Je suis là. Le void est vide — dis-moi ce que tu veux y faire naître.");
+const titleEl = document.querySelector('#hud #title');
+if (titleEl) titleEl.innerHTML = `L'ENTRETIEN <span>— prototype 3D · v${VERSION}</span>`;
+
+addMessage('entite', `Je suis là (v${VERSION}). Le void est vide — dis-moi ce que tu veux y faire naître.`);

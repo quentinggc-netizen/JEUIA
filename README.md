@@ -6,7 +6,7 @@ Un void infini, une entité lumineuse qui te parle, et un monde que tu fais exis
 
 ### Avec l'exécutable Windows (.exe)
 
-Télécharger `LEntretien-win32-x64.zip` depuis les **Releases** du dépôt (ou l'artifact `LEntretien-win32-x64.zip` du dernier run de l'onglet **Actions**), dézipper et double-cliquer sur **`LEntretien.exe`**. Aucun serveur à lancer : l'exe embarque un mini-serveur local (`127.0.0.1` uniquement).
+Télécharger `LEntretien-win32-x64.zip` depuis les **Releases** du dépôt (ou l'artifact `LEntretien-win32-x64.zip` du **dernier run terminé avec succès** de l'onglet **Actions**), dézipper et double-cliquer sur **`LEntretien.exe`**. Aucun serveur à lancer : l'exe embarque un mini-serveur local (`127.0.0.1` uniquement). Le numéro de version est affiché en haut à gauche (`v0.2.0`) — vérifie qu'il correspond au dernier build.
 
 Pour le rebuild soi-même :
 
