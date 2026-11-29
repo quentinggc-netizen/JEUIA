@@ -131,3 +131,9 @@ node --check src/main.js          # vérif syntaxe des modules
 ## Habitant (aperçu, v0.5.2)
 - Modèle procédural simple animé (bras qui balancent, petit balancement) : bouton **👁** en haut à droite = un habitant apparaît à 3 m devant toi, ou « crée un habitant » dans le chat / via l'IA (`villager` dans la liste des objets).
 - Prochaine étape prévue : comportement des habitants (errance, salut, réactions à l'entité).
+
+## Étape 1 — intro & monde de départ (v0.6.0)
+- **État `void`** : au lancement, l'orbe explique le jeu en 3 répliques scriptées **sans révéler le but** (règle de secret ajoutée au prompt de l'IA : jamais princesse/dragon/mission). Tant que l'état est `void`, aucune création n'est possible : « Pas encore. Dis « commencer ». »
+- **« commencer »** (chat ou bouton **▶**) → état `world` : génération procédurale d'un **paysage médiéval naturel** : terrain vallonné à vertex colors (500×500), forêts/rochers/fleurs/herbe en `InstancedMesh` (quelques draw calls), 5 oiseaux, ciel de jour — **aucune construction humaine**. La grille du void est masquée.
+- Les objets posés ensuite épousent le relief (`_h(x,z)`).
+- Prochaines étapes prévues : constructions (maisons → village → château), PNJ habitants, puis la chaîne d'événements vers la mission.

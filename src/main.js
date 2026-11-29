@@ -5,7 +5,7 @@ import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.
 import { speak, stopSpeaking, voiceAvailable, listVoices } from './voice.js';
 import { MusicBox } from './music.js';
 
-const VERSION = '0.5.2';
+const VERSION = '0.6.0';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -232,13 +232,35 @@ function addMessage(who, text) {
   return body;
 }
 
+let gameState = 'void';
+const startBtn = document.getElementById('startBtn');
+const START_RE = /commenc|start|lancer|jouer|begin|^go$|prêt|pret/i;
+
+function startGame() {
+  if (gameState !== 'void') return;
+  gameState = 'world';
+  if (startBtn) startBtn.classList.add('hidden');
+  world.generateLandscape();
+  world.pulse();
+  addMessage('entite', "Un monde vient de naître — prairie, collines, forêt. Aucune main humaine ne l'a touché. Explore… et quand tu voudras que quelque chose existe, dis-le-moi.");
+  console.log('[L\'Entretien] monde généré (état = world)');
+}
+
+if (startBtn) {
+  startBtn.addEventListener('click', () => sendText('commencer'));
+}
+
 let busy = false;
-async function sendMessage() {
-  const text = input.value.trim();
+async function sendText(text) {
+  text = String(text || '').trim();
   if (!text || busy) return;
-  input.value = '';
-  busy = true;
   addMessage('moi', text);
+  if (gameState === 'void') {
+    if (START_RE.test(text)) startGame();
+    else addMessage('entite', "Pas encore. Quand tu seras prêt, dis « commencer » — je ferai naître le monde.");
+    return;
+  }
+  busy = true;
   const pending = addMessage('entite', '…');
   world.pulse();
   try {
@@ -253,8 +275,15 @@ async function sendMessage() {
     pending.textContent = '⚠ Erreur interne : ' + (err?.message || String(err));
   } finally {
     busy = false;
-    input.blur();
   }
+}
+
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  await sendText(text);
+  input.blur();
 }
 
 const configPanel = document.getElementById('config');
@@ -473,4 +502,9 @@ window.addEventListener('resize', () => {
 const titleEl = document.querySelector('#hud #title');
 if (titleEl) titleEl.innerHTML = `L'ENTRETIEN <span>— prototype 3D · v${VERSION}</span>`;
 
-addMessage('entite', `Je suis là (v${VERSION}). Le void est vide — dis-moi ce que tu veux y faire naître.`);
+const INTRO = [
+  'Bienvenue dans le void.',
+  "Je suis l'Entretien. Ici, rien n'existe… pour l'instant.",
+  "Quand tu seras prêt, dis « commencer » — et je ferai naître un monde.",
+];
+INTRO.forEach((line, i) => setTimeout(() => addMessage('entite', line), 700 * (i + 1)));

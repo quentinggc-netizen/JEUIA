@@ -64,4 +64,14 @@ assert.equal(typeof v.update, 'function', 'le villager doit avoir une animation 
 
 w.applyActions([{ type: 'clear' }]);
 
+w.generateLandscape();
+assert.ok(w.terrain, 'le terrain doit être généré');
+assert.equal(w.grid.visible, false, 'la grille du void doit être masquée');
+assert.ok(w.statics.length >= 5, 'les éléments de décor instanciés doivent exister');
+assert.ok([...w.dynamics].some((e) => e.kind === 'bird'), 'des oiseaux doivent voler');
+w.applyActions([{ type: 'spawn', object: 'rock', count: 1, at: { x: 10, z: 10 } }], { x: 0, z: 0 });
+const rk = [...w.dynamics].find((e) => e.kind === 'rock');
+const h = w._h(10, 10);
+assert.ok(rk.obj.position.y > h - 0.01 && rk.obj.position.y < h + 4, 'un objet posé doit reposer sur le terrain (base = hauteur du relief)');
+
 console.log('world tests OK');

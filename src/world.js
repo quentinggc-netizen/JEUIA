@@ -505,6 +505,9 @@ export class World {
     this.time = 0;
     this.pulseAmount = 0;
     this.modelLibrary = new Map();
+    this.statics = [];
+    this.terrain = null;
+    this._h = () => 0;
     this._env();
     this._orb();
     this.setSky('night');
@@ -553,6 +556,7 @@ export class World {
     grid.material.transparent = true;
     grid.material.opacity = 0.35;
     scene.add(grid);
+    this.grid = grid;
   }
 
   _orb() {
@@ -747,7 +751,7 @@ export class World {
     obj.updateMatrixWorld(true);
     if (!FLOATING.has(kind)) {
       const box = new THREE.Box3().setFromObject(obj);
-      obj.position.y = -box.min.y;
+      obj.position.y = -box.min.y + (this.terrain ? this._h(obj.position.x, obj.position.z) : 0);
     }
     this.scene.add(obj);
     const entry = this._track(obj, kind);
@@ -848,6 +852,74 @@ export class World {
       this._dispose(e.obj);
     }
     this.dynamics.clear();
+  }
+
+  generateLandscape() {
+    if (this.terrain) return;
+    this.setSky('day');
+    this.setWeather('clear');
+    if (this.grid) this.grid.visible = false;
+    this._h = (x, z) =>
+      Math.sin(x * 0.02) * Math.cos(z * 0.023) * 3 +
+      Math.sin(x * 0.07 + z * 0.05) * 1.2 +
+      Math.sin(x * 0.15 + z * 0.11) * 0.3;
+
+    const geo = new THREE.PlaneGeometry(500, 500, 100, 100);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const h = this._h(x, z);
+      pos.setY(i, h);
+      const t = Math.min(1, Math.max(0, (h + 4.5) / 9));
+      colors[i * 3] = 0.16 + 0.10 * t;
+      colors[i * 3 + 1] = 0.40 + 0.24 * t;
+      colors[i * 3 + 2] = 0.15 + 0.07 * t;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    terrain.receiveShadow = true;
+    this.scene.add(terrain);
+    this.terrain = terrain;
+    this.statics.push(terrain);
+
+    const treePts = this._scatterPositions(130, 220, 10);
+    this._scatterAt(new THREE.CylinderGeometry(0.14, 0.24, 1.5, 6), mat(0x6b4a2b), treePts, 0.75, true);
+    this._scatterAt(new THREE.IcosahedronGeometry(1.25, 1), mat(0x2e7d32), treePts, 2.4, true);
+    this._scatterAt(new THREE.DodecahedronGeometry(0.8, 0), mat(0x8a8a92), this._scatterPositions(40, 220, 8), 0.3, false);
+    this._scatterAt(new THREE.SphereGeometry(0.12, 6, 5), mat(0xffd54f), this._scatterPositions(90, 220, 6), 0.25, false);
+    this._scatterAt(new THREE.ConeGeometry(0.09, 0.35, 5), mat(0x4caf50), this._scatterPositions(500, 220, 4), 0.15, false);
+    for (let i = 0; i < 5; i++) this.spawn('bird', 1, 30, { x: 0, z: 0 });
+  }
+
+  _scatterPositions(count, area, minR) {
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      const a = rand(0, Math.PI * 2);
+      const d = minR + Math.sqrt(Math.random()) * (area - minR);
+      pts.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, s: rand(0.8, 1.4), rot: rand(0, Math.PI * 2) });
+    }
+    return pts;
+  }
+
+  _scatterAt(geo, material, pts, yOff, castShadow) {
+    const im = new THREE.InstancedMesh(geo, material, pts.length);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    pts.forEach((p, i) => {
+      q.setFromAxisAngle(up, p.rot);
+      m.compose(new THREE.Vector3(p.x, this._h(p.x, p.z) + yOff, p.z), q, new THREE.Vector3(p.s, p.s, p.s));
+      im.setMatrixAt(i, m);
+    });
+    im.castShadow = !!castShadow;
+    im.receiveShadow = true;
+    this.scene.add(im);
+    this.statics.push(im);
+    return im;
   }
 
   describeState() {
