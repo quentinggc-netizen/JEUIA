@@ -51,6 +51,11 @@ assert.ok(Math.abs(mdl.obj.position.x - 1) < 0.01);
 w.applyActions([{ type: 'spawn', object: 'duck', count: 1 }], { x: 0, z: 0 });
 assert.ok([...w.dynamics].filter((e) => e.kind === 'model:duck').length === 2, 'spawn doit retomber sur le modèle GLB');
 assert.ok(w.modelList().includes('duck'));
+w.applyActions([{ type: 'path', from: { x: 0, z: 0 }, to: { x: 5, z: 0 } }], { x: 0, z: 0 });
+const p = [...w.dynamics].find((e) => e.kind === 'path');
+assert.ok(p, 'action path doit créer une entrée path');
+assert.ok(p.obj.children.length >= 4, 'le chemin doit avoir plusieurs segments');
+
 w.applyActions([{ type: 'clear' }]);
 
 console.log('world tests OK');

@@ -426,7 +426,7 @@ const BUILDERS = {
   },
 };
 
-const FLOATING = new Set(['river', 'lake', 'star', 'cloud', 'bird', 'bridge']);
+const FLOATING = new Set(['river', 'lake', 'star', 'cloud', 'bird', 'bridge', 'path']);
 
 function tint(obj, color) {
   obj.traverse((m) => {
@@ -480,7 +480,7 @@ export class World {
     this.sunLight = new THREE.DirectionalLight(0xffffff, 0);
     this.sunLight.position.set(50, 80, -40);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     Object.assign(this.sunLight.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 400 });
     scene.add(this.sunLight);
     this.moonLight = new THREE.DirectionalLight(0x9fb4ff, 0);
@@ -565,7 +565,7 @@ export class World {
     this._clearWeather();
     if (!kind || kind === 'clear') return;
     const rain = kind === 'rain';
-    const n = rain ? 1600 : 900;
+    const n = rain ? 1000 : 600;
     const pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       pos[i * 3] = rand(-40, 40);
@@ -606,7 +606,7 @@ export class World {
         const box2 = new THREE.Box3().setFromObject(wrap);
         const c = box2.getCenter(new THREE.Vector3());
         wrap.position.set(-c.x, -box2.min.y, -c.z);
-        this.modelLibrary.set(entry.name, { wrap, keywords: entry.keywords || [], label: entry.name });
+        this.modelLibrary.set(entry.name, { wrap, keywords: entry.keywords || [], label: entry.name, clips: gltf.animations || [], wander: !!entry.wander });
       } catch (err) {
         console.warn('échec chargement modèle', entry.name, err?.message || err);
       }
@@ -632,10 +632,37 @@ export class World {
   spawnModel(name, count = 1, radius = 15, origin, opts = {}) {
     const libName = this.matchModel(name);
     if (!libName) return false;
-    const entry = this.modelLibrary.get(libName);
+    const lib = this.modelLibrary.get(libName);
     for (let i = 0; i < count; i++) {
-      const obj = skeletonClone(entry.wrap);
-      this._place(obj, 'model:' + libName, origin, radius, opts);
+      const obj = skeletonClone(lib.wrap);
+      const placed = this._place(obj, 'model:' + libName, origin, radius, opts);
+      if (lib.clips && lib.clips.length) {
+        const mixer = new THREE.AnimationMixer(obj);
+        const clip = lib.wander
+          ? lib.clips.find((c) => /walk|run|gallop|trot/i.test(c.name)) || lib.clips[0]
+          : lib.clips.find((c) => /idle|stand|breath/i.test(c.name)) || lib.clips[0];
+        mixer.clipAction(clip).play();
+        placed.mixer = mixer;
+      }
+      if (lib.wander) {
+        placed.home = obj.position.clone();
+        placed.update = (dt, e) => {
+          e.t = (e.t || 0) + dt;
+          if (e.t > 5) {
+            e.t = 0;
+            e.tx = e.home.x + rand(-7, 7);
+            e.tz = e.home.z + rand(-7, 7);
+          }
+          const dx = (e.tx ?? e.home.x) - e.obj.position.x;
+          const dz = (e.tz ?? e.home.z) - e.obj.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.6) {
+            e.obj.position.x += (dx / d) * dt * 1.4;
+            e.obj.position.z += (dz / d) * dt * 1.4;
+            e.obj.rotation.y = Math.atan2(dx, dz);
+          }
+        };
+      }
     }
     return true;
   }
@@ -685,7 +712,26 @@ export class World {
       obj.position.y = -box.min.y;
     }
     this.scene.add(obj);
-    this._track(obj, kind);
+    const entry = this._track(obj, kind);
+    if (this.dynamics.size > 400) {
+      const oldest = this.dynamics.values().next().value;
+      this.scene.remove(oldest.obj);
+      this._dispose(oldest.obj);
+      this.dynamics.delete(oldest);
+    }
+    return entry;
+  }
+
+  _dispose(obj) {
+    obj.traverse((m) => {
+      if (m.geometry) m.geometry.dispose();
+      if (m.material) {
+        for (const mm of Array.isArray(m.material) ? m.material : [m.material]) {
+          if (mm.map) mm.map.dispose();
+          mm.dispose();
+        }
+      }
+    });
   }
 
   _track(obj, kind) {
@@ -745,10 +791,14 @@ export class World {
       };
     }
     this.dynamics.add(entry);
+    return entry;
   }
 
   clearWorld() {
-    for (const e of this.dynamics) this.scene.remove(e.obj);
+    for (const e of this.dynamics) {
+      this.scene.remove(e.obj);
+      this._dispose(e.obj);
+    }
     this.dynamics.clear();
   }
 
@@ -784,6 +834,31 @@ export class World {
           if (typeof a.scale === 'number') opts.scale = a.scale;
           if (a.at && typeof a.at === 'object') opts.at = { x: Number(a.at.x) || 0, z: Number(a.at.z) || 0 };
           this.spawnModel(String(a.name || a.object || ''), Math.min(Math.max(a.count | 0, 1), 20) || 1, Number(a.radius) || 15, origin, opts);
+          break;
+        }
+        case 'path': {
+          const f = a.from && typeof a.from === 'object' ? a.from : { x: -6, z: 0 };
+          const t = a.to && typeof a.to === 'object' ? a.to : { x: 6, z: 0 };
+          const fx = Number(f.x) || 0;
+          const fz = Number(f.z) || 0;
+          const tx = Number(t.x) || 0;
+          const tz = Number(t.z) || 0;
+          const dx = tx - fx;
+          const dz = tz - fz;
+          const len = Math.hypot(dx, dz);
+          if (len < 0.5) break;
+          const g = new THREE.Group();
+          const roadColor = typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color) ? a.color : 0x3a3a44;
+          const roadMat = mat(roadColor, { roughness: 1 });
+          const n = Math.max(1, Math.ceil(len / 1.2));
+          for (let i = 0; i < n; i++) {
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 1.3), roadMat);
+            const f = i / n;
+            seg.position.set(fx + dx * f, 0.05, fz + dz * f);
+            seg.rotation.y = Math.atan2(dx, dz);
+            g.add(seg);
+          }
+          this._place(g, 'path', origin, 0, {});
           break;
         }
         case 'build': {
@@ -840,6 +915,9 @@ export class World {
       p.needsUpdate = true;
     }
 
-    for (const e of this.dynamics) if (e.update) e.update(dt, e);
+    for (const e of this.dynamics) {
+      if (e.update) e.update(dt, e);
+      if (e.mixer) e.mixer.update(dt);
+    }
   }
 }

@@ -38,6 +38,11 @@ Puis ouvrir [http://localhost:8000](http://localhost:8000). Avec Electron : `npm
 - **Mémoire** : à chaque message, l'entité reçoit l'**état actuel du monde** (`world.describeState()` : ciel, météo, chaque objet posé avec ses coordonnées) + les 8 derniers échanges. Elle ne recrée pas ce qui existe déjà.
 - **Création stricte** : le prompt système impose de ne créer/modifier/effacer **que** ce qui est demandé explicitement ; sinon `actions` est vide.
 
+## Animations, chemins et perfs (v0.5.0)
+- **Modèles animés** : les GLB animaux/humains (cheval, renard, canard, flamant, perroquet, soldat, personnage, robot 3D) jouent leur animation embarquée (AnimationMixer, clip Walk/Run si errant, Idle sinon) **et errent** autour de leur point d'apparition (`"wander": true` dans le manifest).
+- **Chemins** : action `"path"` — `{"type":"path","from":{"x":-6,"z":0},"to":{"x":6,"z":0}}` (relatif au joueur), segments orientés automatiquement. L'IA peut donc « relier deux maisons ». Parser local : « crée un chemin / une route ».
+- **Optimisations graphiques** : pixelRatio plafonné à 1.5, `powerPreference: high-performance`, ombres 1024 (soleil seul), pluie/neige réduites, plafond de 400 objets dynamiques (les plus vieux sont supprimés), libération mémoire (dispose) à chaque `clear`.
+
 ## Vrais modèles 3D — GLB embarqués (v0.4.0)
 Le jeu embarque **20 vrais modèles 3D** (CC0, dossier `models/`, chargés via GLTFLoader) : maison, canard, renard, cheval, flamant, perroquet, camion, voiture, vélo, chaise, casque, vaisseau spatial, ville miniature (Tokyo), soldat, personnage, vase, sculpture, robot 3D, boombox, fleur 3D. Ils sont **normalisés automatiquement** (taille cible par modèle, base au sol, centrée) et ont des **ombres** (shadow map + plan au sol).
 

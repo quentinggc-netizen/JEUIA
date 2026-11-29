@@ -5,7 +5,7 @@ import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.
 import { speak, stopSpeaking, voiceAvailable, listVoices } from './voice.js';
 import { MusicBox } from './music.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -40,8 +40,8 @@ window.addEventListener('unhandledrejection', (e) => showError('promesse rejeté
 let renderer = null;
 let glOK = false;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;

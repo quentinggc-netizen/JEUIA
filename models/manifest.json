@@ -26,7 +26,8 @@
     "keywords": [
       "flamant",
       "flamingo"
-    ]
+    ],
+    "wander": true
   },
   {
     "name": "parrot",
@@ -36,7 +37,8 @@
       "perroquet",
       "parrot",
       "oiseau3d"
-    ]
+    ],
+    "wander": true
   },
   {
     "name": "horse",
@@ -45,7 +47,8 @@
     "keywords": [
       "cheval",
       "horse"
-    ]
+    ],
+    "wander": true
   },
   {
     "name": "robot3d",
@@ -53,7 +56,8 @@
     "size": 2,
     "keywords": [
       "robot3d"
-    ]
+    ],
+    "wander": true
   },
   {
     "name": "soldier",
@@ -63,7 +67,8 @@
       "soldat",
       "soldier",
       "personnage"
-    ]
+    ],
+    "wander": true
   },
   {
     "name": "bike",
@@ -122,7 +127,8 @@
     "keywords": [
       "canard",
       "duck"
-    ]
+    ],
+    "wander": true
   },
   {
     "name": "fox",
@@ -131,7 +137,8 @@
     "keywords": [
       "renard",
       "fox"
-    ]
+    ],
+    "wander": true
   },
   {
     "name": "man",
@@ -141,7 +148,8 @@
       "homme",
       "man",
       "pion"
-    ]
+    ],
+    "wander": true
   },
   {
     "name": "truck",

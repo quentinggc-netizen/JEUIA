@@ -48,4 +48,8 @@ r = fallbackRespond('crée un robot et un phare');
 assert.ok(r.actions.some((a) => a.object === 'robot'));
 assert.ok(r.actions.some((a) => a.object === 'lighthouse'));
 
+r = fallbackRespond('crée un chemin entre les maisons');
+assert.ok(r.actions.some((a) => a.type === 'path'));
+assert.ok(r.actions.some((a) => a.type === 'spawn' && a.object === 'house'));
+
 console.log('fallback tests OK');

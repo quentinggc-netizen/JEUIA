@@ -88,6 +88,8 @@ const COLORS = {
   marron: '#8a5a33', brown: '#8a5a33',
 };
 
+const PATH = { keys: ['chemin', 'route', 'allee', 'allée', 'path', 'road', 'sentier'], replies: ["Un chemin se trace entre les points.", "La route apparaît sous tes pieds."] };
+
 const NO_ACTION = [
   "Dis-moi quoi créer — une forêt, une ville, la pluie, la lune…",
   "Je peux faire apparaître presque n'importe quoi. Essaie « crée une forêt ».",
@@ -120,6 +122,11 @@ export function fallbackRespond(raw) {
   let radiusOverride = null;
   if (wordMatch(t, ['pres de moi', 'ici', 'tout pres', 'a cote de moi', 'juste ici'])) radiusOverride = 4;
   if (wordMatch(t, ['loin', 'horizon', 'tres loin', 'au loin'])) radiusOverride = 45;
+
+  if (wordMatch(t, PATH.keys)) {
+    actions.push({ type: 'path', from: { x: -6, z: 0 }, to: { x: 6, z: 0 } });
+    reply = reply || pick(PATH.replies);
+  }
 
   for (const o of OBJECTS) {
     if (wordMatch(t, o.keys)) {
