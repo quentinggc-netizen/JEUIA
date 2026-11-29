@@ -32,6 +32,12 @@ Puis ouvrir [http://localhost:8000](http://localhost:8000). Avec Electron : `npm
 - Entrée ou T : parler à l'entité · Échap : relâcher la souris
 - ⚙ (haut droite) : configurer l'IA
 
+## Voix, musique et mémoire de l'entité (v0.3.0)
+- **🔊 Voix d'IA** (bouton HUD, persisté) : chaque réponse de l'entité est lue à voix haute (Web Speech API, voix fr si dispo, pitch grave). Sans voix dispo, le bouton reste inactif.
+- **🎵 Musique de fond** (bouton HUD, persisté) : ambient générative en WebAudio (aucun fichier audio) — accords lents + arpèges, démarre au premier clic/entrée dans le void.
+- **Mémoire** : à chaque message, l'entité reçoit l'**état actuel du monde** (`world.describeState()` : ciel, météo, objets posés avec coordonnées) + les 8 derniers échanges. Elle ne recrée pas ce qui existe déjà.
+- **Création stricte** : le prompt système impose de ne créer/modifier/effacer **que** ce qui est demandé explicitement ; sinon `actions` est vide.
+
 ## Entrée vocale (micro)
 - Bouton **🎙** à côté du chat : demande la permission micro, puis écoute — la phrase transcrite (fr-FR) part automatiquement à l'entité. Un second clic stoppe l'écoute.
 - La détection des micros est aussi dans **⚙ → « Détecter le micro »** (liste les périphériques audio disponibles).

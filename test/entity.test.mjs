@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseLLMReply, contentToText } from '../src/entity.js';
+import { parseLLMReply, contentToText, Entity } from '../src/entity.js';
 
 assert.equal(contentToText('texte'), 'texte');
 assert.equal(contentToText([{ type: 'text', text: 'Salut ' }, { type: 'text', text: 'toi' }]), 'Salut toi');
@@ -46,5 +46,14 @@ assert.ok(!r.reply.includes('[object Object]'));
 
 r = parseLLMReply('{"reply":{"content":"imbriqué"},"actions":[]}');
 assert.equal(r.reply, 'imbriqué');
+
+const e = new Entity({ useLLM: false, endpoint: '', apiKey: '' });
+let fr = await e.send('crée une forêt', 'ciel=night; objets: aucun objet');
+assert.ok(fr.actions.some((a) => a.type === 'spawn' && a.object === 'tree'));
+assert.equal(e.history.length, 2);
+assert.equal(e.history[0].role, 'user');
+assert.equal(e.history[1].role, 'assistant');
+await e.send('et maintenant la pluie');
+assert.equal(e.history.length, 4);
 
 console.log('entity parser tests OK');

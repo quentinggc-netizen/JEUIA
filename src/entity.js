@@ -15,6 +15,11 @@ const SYSTEM_PROMPT = [
   '{ "type": "clear" } pour tout effacer et revenir au void',
   "Si le joueur discute sans demander de création, réponds avec un reply et une liste actions vide.",
   "Un seul objet JSON, toujours valide, jamais de markdown.",
+  "RÈGLES STRICTES :",
+  "1. Tu ne crées, modifies ou effaces QUE ce que le joueur te demande explicitement dans son dernier message. Jamais d'initiative, jamais d'action 'pour faire joli'.",
+  "2. Tu as une mémoire : l'état actuel du monde et l'historique de la conversation te sont fournis à chaque message.",
+  "3. Ne recrée JAMAIS un objet qui existe déjà dans l'état du monde, sauf si le joueur te le demande explicitement (ex. « encore une maison »).",
+  "4. Si le joueur dit « efface tout » ou demande de supprimer, utilise l'action clear ou des actions ciblées.",
 ].join('\n');
 
 const SILENT = "(l'entité reste silencieuse)";
@@ -67,12 +72,23 @@ export function parseLLMReply(content) {
 export class Entity {
   constructor(config) {
     this.config = config;
+    this.history = [];
   }
 
-  async send(text) {
+  _commit(userText, res) {
+    this.history.push({ role: 'user', content: String(userText) });
+    this.history.push({ role: 'assistant', content: JSON.stringify({ reply: res.reply, actions: res.actions }) });
+    if (this.history.length > 16) this.history.splice(0, this.history.length - 16);
+  }
+
+  async send(text, worldState = '') {
     const cfg = this.config || {};
     const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(cfg.endpoint || '');
-    if (!cfg.useLLM || !cfg.endpoint || (!isLocal && !cfg.apiKey)) return fallbackRespond(text);
+    if (!cfg.useLLM || !cfg.endpoint || (!isLocal && !cfg.apiKey)) {
+      const fb = fallbackRespond(text);
+      this._commit(text, fb);
+      return fb;
+    }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
@@ -89,6 +105,8 @@ export class Entity {
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: SYSTEM_PROMPT },
+            ...(worldState ? [{ role: 'system', content: `ÉTAT ACTUEL DU MONDE (ta mémoire) : ${worldState}` }] : []),
+            ...this.history.slice(-8),
             { role: 'user', content: text },
           ],
         }),
@@ -105,11 +123,15 @@ export class Entity {
       }
       const data = await res.json();
       const content = contentToText(data?.choices?.[0]?.message?.content);
-      return parseLLMReply(content);
+      const parsed = parseLLMReply(content);
+      this._commit(text, parsed);
+      return parsed;
     } catch (err) {
       const reason = err?.name === 'AbortError' ? 'délai dépassé (30 s)' : err?.message || 'erreur inconnue';
       const fb = fallbackRespond(text);
-      return { reply: `⚠ Appel à l'IA impossible : ${reason}. Réponse locale : ${fb.reply}`, actions: fb.actions };
+      const out = { reply: `⚠ Appel à l'IA impossible : ${reason}. Réponse locale : ${fb.reply}`, actions: fb.actions };
+      this._commit(text, out);
+      return out;
     } finally {
       clearTimeout(timer);
     }

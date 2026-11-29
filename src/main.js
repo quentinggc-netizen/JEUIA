@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { World } from './world.js';
 import { Entity } from './entity.js';
 import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.js';
+import { speak, stopSpeaking, voiceAvailable } from './voice.js';
+import { MusicBox } from './music.js';
 
-const VERSION = '0.2.2';
+const VERSION = '0.3.0';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -62,9 +64,41 @@ enterBtn.addEventListener('click', () => canvas.requestPointerLock());
 canvas.addEventListener('click', () => {
   if (!locked) canvas.requestPointerLock();
 });
+const music = new MusicBox();
+let voiceOn = localStorage.getItem('entretien.voice') !== '0';
+let musicOn = localStorage.getItem('entretien.music') === '1';
+const voiceBtn = document.getElementById('voiceBtn');
+const musicBtn = document.getElementById('musicBtn');
+
+function refreshMediaButtons() {
+  if (voiceBtn) voiceBtn.classList.toggle('on', voiceOn && voiceAvailable());
+  if (musicBtn) musicBtn.classList.toggle('on', musicOn && music.playing);
+}
+
+if (voiceBtn) {
+  voiceBtn.addEventListener('click', () => {
+    voiceOn = !voiceOn;
+    localStorage.setItem('entretien.voice', voiceOn ? '1' : '0');
+    if (!voiceOn) stopSpeaking();
+    if (voiceOn && voiceAvailable()) speak("Voix de l'entité activée.");
+    refreshMediaButtons();
+  });
+}
+if (musicBtn) {
+  musicBtn.addEventListener('click', () => {
+    musicOn = !musicOn;
+    localStorage.setItem('entretien.music', musicOn ? '1' : '0');
+    if (musicOn) music.start();
+    else music.stop();
+    refreshMediaButtons();
+  });
+}
+refreshMediaButtons();
+
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
   overlay.classList.toggle('hidden', locked);
+  if (locked && musicOn) music.start();
 });
 document.addEventListener('mousemove', (e) => {
   if (!locked) return;
@@ -138,8 +172,9 @@ async function sendMessage() {
   const pending = addMessage('entite', '…');
   world.pulse();
   try {
-    const res = await entity.send(text);
+    const res = await entity.send(text, world.describeState());
     pending.textContent = res.reply;
+    if (voiceOn) speak(res.reply);
     world.applyActions(res.actions, camera.position);
     if (res.actions && res.actions.length) world.pulse();
   } catch (err) {

@@ -317,6 +317,7 @@ export class World {
 
   setSky(mode) {
     const s = SKY_MODES[mode] || SKY_MODES.night;
+    this.skyMode = SKY_MODES[mode] ? mode : 'night';
     this.scene.background = new THREE.Color(s.bg);
     this.scene.fog.color.setHex(s.fog);
     this.hemi.intensity = s.hemi;
@@ -437,6 +438,20 @@ export class World {
   clearWorld() {
     for (const e of this.dynamics) this.scene.remove(e.obj);
     this.dynamics.clear();
+  }
+
+  describeState() {
+    const counts = {};
+    const samples = {};
+    for (const e of this.dynamics) {
+      counts[e.kind] = (counts[e.kind] || 0) + 1;
+      if (!samples[e.kind]) samples[e.kind] = [];
+      if (samples[e.kind].length < 4) samples[e.kind].push(`(${e.obj.position.x.toFixed(0)},${e.obj.position.z.toFixed(0)})`);
+    }
+    const objStr = Object.entries(counts)
+      .map(([k, c]) => `${c} ${k} ${samples[k].join(' ')}`)
+      .join(' ; ') || 'aucun objet';
+    return `ciel=${this.skyMode || 'night'}; météo=${this.weather ? this.weather.kind : 'clair'}; objets: ${objStr}`;
   }
 
   applyActions(actions, origin) {
