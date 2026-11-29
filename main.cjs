@@ -1,0 +1,78 @@
+const { app, BrowserWindow } = require('electron');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = __dirname;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+function createServer() {
+  return http.createServer((req, res) => {
+    let p = decodeURIComponent((req.url || '/').split('?')[0]);
+    if (p === '/') p = '/index.html';
+    const file = path.normalize(path.join(ROOT, p));
+    if (!file.startsWith(ROOT)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    fs.readFile(file, (err, data) => {
+      if (err) {
+        res.writeHead(404);
+        res.end('not found');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+      res.end(data);
+    });
+  });
+}
+
+let server = null;
+let win = null;
+
+function createWindow(port) {
+  win = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 800,
+    minHeight: 600,
+    backgroundColor: '#04050d',
+    title: "L'Entretien",
+    autoHideMenuBar: true,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  win.loadURL(`http://127.0.0.1:${port}/`);
+  win.on('closed', () => {
+    win = null;
+  });
+}
+
+app.whenReady().then(() => {
+  server = createServer();
+  server.listen(0, '127.0.0.1', () => {
+    createWindow(server.address().port);
+  });
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0 && server) createWindow(server.address().port);
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (server) server.close();
+  if (process.platform !== 'darwin') app.quit();
+});

@@ -4,14 +4,26 @@ Un void infini, une entité lumineuse qui te parle, et un monde que tu fais exis
 
 ## Lancer
 
-Aucune installation nécessaire (Three.js est vendored dans `lib/`, aucun CDN requis) :
+### Avec l'exécutable Windows (.exe)
+
+Télécharger `LEntretien-win32-x64.zip` depuis les **Releases** du dépôt (ou l'artifact `LEntretien-win32-x64.zip` du dernier run de l'onglet **Actions**), dézipper et double-cliquer sur **`LEntretien.exe`**. Aucun serveur à lancer : l'exe embarque un mini-serveur local (`127.0.0.1` uniquement).
+
+Pour le rebuild soi-même :
 
 ```
-cd lentretien
-python3 -m http.server 8000
+npm ci
+npm run dist:win        # produit dist/LEntretien-win32-x64/LEntretien.exe
 ```
 
-Puis ouvrir [http://localhost:8000](http://localhost:8000) — ou `npm start`.
+### Sans exe (navigateur)
+
+Ne **pas** ouvrir `index.html` directement en double-cliquant (les modules ES sont bloqués en `file://` → écran noir). Servir le dossier :
+
+```
+python3 -m http.server 8000     # ou npm run serve
+```
+
+Puis ouvrir [http://localhost:8000](http://localhost:8000). Avec Electron : `npm start`.
 
 ## Contrôles
 
