@@ -1,5 +1,8 @@
 name: build-exe
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [main, vibe/lentretien-3d-a89994]
