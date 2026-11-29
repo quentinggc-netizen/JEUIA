@@ -485,6 +485,40 @@ const BUILDERS = {
     }
     return g;
   },
+  villager_f() {
+    const g = new THREE.Group();
+    const skin = mat(pick([0xe8b88a, 0xc98d5e, 0xf0c8a0]));
+    const dress = mat(pick([0xa54a6f, 0x4a7a5a, 0x6f5aa5, 0xb0763a]));
+    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.6, 8), dress);
+    skirt.position.y = 0.55;
+    g.add(skirt);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.5, 0.28), dress);
+    torso.position.y = 1.05;
+    g.add(torso);
+    const armGeo = new THREE.BoxGeometry(0.11, 0.45, 0.11);
+    armGeo.translate(0, -0.18, 0);
+    const armL = new THREE.Mesh(armGeo, dress);
+    armL.position.set(-0.29, 1.25, 0);
+    g.add(armL);
+    const armR = new THREE.Mesh(armGeo, dress);
+    armR.position.set(0.29, 1.25, 0);
+    g.add(armR);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), skin);
+    head.position.y = 1.5;
+    g.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8), mat(pick([0x3a2a1a, 0x6b4a2b, 0xd8b060])));
+    hair.position.set(0, 1.56, -0.05);
+    g.add(hair);
+    const eyeMat = mat(0x222228);
+    for (const ex of [-0.07, 0.07]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), eyeMat);
+      eye.position.set(ex, 1.52, 0.16);
+      g.add(eye);
+    }
+    g.userData.armL = armL;
+    g.userData.armR = armR;
+    return g;
+  },
   bench() {
     const g = new THREE.Group();
     const wm = mat(0x7a5c3e);
@@ -831,6 +865,7 @@ export class World {
         if (d > 0.6) {
           e.obj.position.x += (dx / d) * dt * 1.4;
           e.obj.position.z += (dz / d) * dt * 1.4;
+          e.obj.position.y = this.terrain ? this._h(e.obj.position.x, e.obj.position.z) : 0;
           e.obj.rotation.y = Math.atan2(dx, dz);
         }
       };
@@ -888,6 +923,7 @@ export class World {
         if (d > 0.5) {
           e.obj.position.x += (dx / d) * dt * 1.2;
           e.obj.position.z += (dz / d) * dt * 1.2;
+          e.obj.position.y = this.terrain ? this._h(e.obj.position.x, e.obj.position.z) : 0;
           e.obj.rotation.y = Math.atan2(dx, dz);
         }
       };
@@ -911,10 +947,10 @@ export class World {
       entry.update = (dt, e) => {
         if (e.obj.userData.blades) e.obj.userData.blades.rotation.z += dt * 1.5;
       };
-    } else if (kind === 'villager') {
+    } else if (kind === 'villager' || kind === 'villager_f') {
       entry.baseY = obj.position.y;
       entry.home = obj.position.clone();
-      entry.ai = { state: 'wander', wood: 0, timeLeft: 120, dead: false, t: 0, wellBuilt: false, gardenBuilt: false };
+      entry.ai = { gender: kind === 'villager_f' ? 'f' : 'm', state: 'wander', wood: 0, stone: 0, timeLeft: 120, dead: false, t: 0, wellBuilt: false, gardenBuilt: false, child: false };
       entry.update = (dt, e) => this._villagerAI(e, dt);
     }
     this.dynamics.add(entry);
@@ -1011,8 +1047,9 @@ export class World {
   _villagerAI(e, dt) {
     const ai = e.ai;
     const obj = e.obj;
-    if (!ai || ai.dead) {
-      if (ai?.dead) obj.rotation.x = Math.min(Math.PI / 2, obj.rotation.x + dt * 2);
+    if (!ai) return;
+    if (ai.dead) {
+      obj.rotation.x = Math.min(Math.PI / 2, obj.rotation.x + dt * 2);
       return;
     }
     ai.timeLeft -= dt;
@@ -1023,9 +1060,9 @@ export class World {
       return;
     }
     ai.t += dt;
-    obj.position.y = (e.baseY || 0) + Math.abs(Math.sin(ai.t * 2)) * 0.04;
     if (obj.userData.armL) {
-      const swing = ai.state === 'chop' ? Math.sin(ai.t * 14) * 0.9 : Math.sin(ai.t * 2) * 0.18;
+      const busy = ai.state === 'chop' || ai.state === 'mine';
+      const swing = busy ? Math.sin(ai.t * 14) * 0.9 : Math.sin(ai.t * 2) * 0.18;
       obj.userData.armL.rotation.z = 0.15 + swing;
       obj.userData.armR.rotation.z = -0.15 - swing;
     }
@@ -1040,28 +1077,38 @@ export class World {
       obj.rotation.y = Math.atan2(dx, dz);
       return false;
     };
-    const wander = () => {
+    const wanderAround = (cx, cz, r) => {
       if (ai.t > 5 || ai.tx === undefined) {
         ai.t = 0;
-        ai.tx = (e.home?.x ?? obj.position.x) + rand(-7, 7);
-        ai.tz = (e.home?.z ?? obj.position.z) + rand(-7, 7);
+        ai.tx = cx + rand(-r, r);
+        ai.tz = cz + rand(-r, r);
       }
       moveTo(ai.tx, ai.tz, 1.2);
     };
     const house = [...this.dynamics].find((x) => x.kind === 'house' || x.kind === 'model:house');
-    const tree = [...this.dynamics].find((x) => x.kind === 'tree' && !x.chopped);
+    const canGather = ai.gender === 'm' && !ai.child;
+    const tree = canGather ? [...this.dynamics].find((x) => x.kind === 'tree' && !x.chopped) : null;
+    const rock = canGather ? [...this.dynamics].find((x) => x.kind === 'rock' && !x.depleted) : null;
 
     switch (ai.state) {
       case 'wander':
         if (house) {
-          ai.state = 'go_house';
-          this.onVillagerEvent?.("L'habitant aperçoit une maison et s'y dirige.");
-        } else wander();
+          ai.state = ai.gender === 'f' ? 'go_house_f' : 'go_house';
+          this.onVillagerEvent?.("L'habitant" + (ai.gender === 'f' ? 'e' : '') + " aperçoit une maison et s'y dirige.");
+        } else wanderAround(e.home?.x ?? obj.position.x, e.home?.z ?? obj.position.z, 7);
         break;
       case 'go_house':
+        if (!canGather) { ai.state = 'go_house_f'; break; }
         if (house && moveTo(house.obj.position.x, house.obj.position.z)) {
           ai.state = 'take_axe';
           ai.t = 0;
+        } else if (!house) ai.state = 'wander';
+        break;
+      case 'go_house_f':
+        if (house && moveTo(house.obj.position.x + 1.5, house.obj.position.z + 1.5)) {
+          ai.state = 'live';
+          ai.timeLeft = Infinity;
+          this.onVillagerEvent?.("Elle s'installe dans la maison.");
         } else if (!house) ai.state = 'wander';
         break;
       case 'take_axe':
@@ -1069,11 +1116,12 @@ export class World {
           ai.axe = this._makeAxe();
           obj.add(ai.axe);
           ai.axe.position.set(0.32, 0.75, 0.15);
-          this.onVillagerEvent?.('Il prend une hache à la maison.');
+          this.onVillagerEvent?.('Il prend une hache. Seuls les hommes coupent du bois ou récoltent la pierre.');
         }
         if (ai.t > 1.5) ai.state = 'go_tree';
         break;
       case 'go_tree':
+        if (!canGather) { ai.state = 'wander'; break; }
         if (!tree) { ai.state = house ? 'go_house' : 'wander'; break; }
         if (moveTo(tree.obj.position.x + 1.2, tree.obj.position.z)) {
           ai.state = 'chop';
@@ -1081,7 +1129,7 @@ export class World {
         }
         break;
       case 'chop': {
-        if (!tree || tree.chopped) { ai.state = 'go_tree'; break; }
+        if (!canGather || !tree || tree.chopped) { ai.state = 'go_tree'; break; }
         tree.shake = 1;
         tree.obj.rotation.z = Math.sin(ai.t * 25) * 0.06;
         if (ai.t > 1.2) {
@@ -1102,40 +1150,137 @@ export class World {
         }
         break;
       }
+      case 'go_rock':
+        if (!canGather || !rock || rock.depleted) { ai.state = 'survived'; break; }
+        if (moveTo(rock.obj.position.x + 1.2, rock.obj.position.z)) {
+          ai.state = 'mine';
+          ai.t = 0;
+        }
+        break;
+      case 'mine': {
+        if (!canGather || !rock || rock.depleted) { ai.state = 'survived'; break; }
+        rock.shake = 1;
+        rock.obj.rotation.z = Math.sin(ai.t * 25) * 0.05;
+        if (ai.t > 1.2) {
+          ai.t = 0;
+          ai.stone++;
+          this.onVillagerEvent?.(`Il récolte de la pierre… (pierre : ${ai.stone})`);
+          rock.chops = (rock.chops || 0) + 1;
+          if (rock.chops >= 4) {
+            rock.depleted = true;
+            this.scene.remove(rock.obj);
+            this.dynamics.delete(rock);
+            this._dispose(rock.obj);
+          }
+          ai.state = 'survived';
+        }
+        break;
+      }
       case 'build_well': {
+        if (!house) { ai.state = 'wander'; break; }
         const p = house.obj.position;
-        this.spawn('well', 1, 2, { x: p.x, z: p.z });
+        this.spawn('well', 1, 0.5, { x: 0, z: 0 }, { at: { x: p.x + 3.5, z: p.z } });
         ai.wellBuilt = true;
-        this.onVillagerEvent?.('Avec le bois, il construit un puits près de la maison.');
+        this.onVillagerEvent?.('Avec le bois, il construit un puits à côté de la maison.');
         ai.state = ai.wood >= 4 ? 'build_garden' : 'go_tree';
         break;
       }
       case 'build_garden': {
+        if (!house) { ai.state = 'wander'; break; }
         const p = house.obj.position;
-        this.spawn('garden', 1, 3, { x: p.x, z: p.z });
+        this.spawn('garden', 1, 0.5, { x: 0, z: 0 }, { at: { x: p.x, z: p.z + 3.8 } });
         ai.gardenBuilt = true;
         ai.state = 'survived';
         ai.timeLeft = Infinity;
-        this.onVillagerEvent?.("🌱 Il aménage un jardin autour de la maison. L'habitant SURVIT !");
+        this.onVillagerEvent?.("🌱 Il aménage un jardin à côté de la maison. L'habitant SURVIT !");
         break;
       }
-      case 'survived': {
+      case 'survived':
+      case 'live': {
         const p = house ? house.obj.position : e.home;
-        if (ai.t > 6 || ai.tx === undefined) {
-          ai.t = 0;
-          ai.tx = p.x + rand(-4, 4);
-          ai.tz = p.z + rand(-4, 4);
+        if (canGather && rock && ai.state === 'survived' && ai.t > 8) {
+          ai.state = 'go_rock';
+          break;
         }
-        moveTo(ai.tx, ai.tz, 1.0);
+        wanderAround(p.x, p.z, 4);
+        break;
+      }
+      case 'enter_house': {
+        if (!house) { ai.state = ai.gender === 'f' ? 'live' : 'survived'; break; }
+        moveTo(house.obj.position.x, house.obj.position.z, 0.9);
         break;
       }
     }
+    obj.position.y = (this.terrain ? this._h(obj.position.x, obj.position.z) : 0) + Math.abs(Math.sin(ai.t * 2)) * 0.04;
+  }
+
+  _checkChild(dt) {
+    if (this.childBorn) return;
+    const villagers = [...this.dynamics].filter((e) => (e.kind === 'villager' || e.kind === 'villager_f') && e.ai && !e.ai.dead);
+    const house = [...this.dynamics].find((x) => x.kind === 'house' || x.kind === 'model:house');
+    if (this._childPhase === 1) {
+      if (!house) { this._childPhase = 0; return; }
+      const allIn = villagers.every((e) => Math.hypot(e.obj.position.x - house.obj.position.x, e.obj.position.z - house.obj.position.z) < 1.0);
+      if (!allIn) return;
+      for (const e of villagers) {
+        e.ai.hidden = true;
+        e.obj.visible = false;
+        e.ai.t = 0;
+      }
+      this._childPhase = 2;
+      this._childTimer = 0;
+      return;
+    }
+    if (this._childPhase === 2) {
+      this._childTimer += dt;
+      if (this._childTimer < 3 || !house) {
+        if (!house) this._childPhase = 0;
+        return;
+      }
+      this._childPhase = 0;
+      this.childBorn = true;
+      for (const e of villagers) {
+        e.ai.hidden = false;
+        e.obj.visible = true;
+        e.obj.position.x = house.obj.position.x + 1.6;
+        e.obj.position.z = house.obj.position.z + 1.6;
+        e.ai.state = e.ai.gender === 'f' ? 'live' : 'survived';
+      }
+      const childKind = Math.random() < 0.5 ? 'villager' : 'villager_f';
+      this.spawn(childKind, 1, 0.5, { x: 0, z: 0 }, { at: { x: house.obj.position.x + 1.2, z: house.obj.position.z }, scale: 0.55 });
+      const child = [...this.dynamics].filter((e) => e.kind === 'villager' || e.kind === 'villager_f').at(-1);
+      if (child?.ai) {
+        child.ai.timeLeft = Infinity;
+        child.ai.child = true;
+      }
+      this.onVillagerEvent?.('👶 …et ressortent avec un enfant !');
+      return;
+    }
+    const hasM = villagers.some((e) => e.ai.gender === 'm' && e.ai.state === 'survived');
+    const hasF = villagers.some((e) => e.ai.gender === 'f' && (e.ai.state === 'live' || e.ai.state === 'survived'));
+    if (!hasM || !hasF || !house) return;
+    this._childPhase = 1;
+    for (const e of villagers) {
+      e.ai.state = 'enter_house';
+      e.ai.t = 0;
+    }
+    this.onVillagerEvent?.('Les deux habitants rentrent dans la maison…');
   }
 
   villagerStatus() {
-    const v = [...this.dynamics].find((e) => e.kind === 'villager');
-    if (!v || !v.ai) return null;
-    return { state: v.ai.dead ? 'mort 💀' : v.ai.state, wood: v.ai.wood, timeLeft: v.ai.timeLeft, alive: !v.ai.dead };
+    const vs = [...this.dynamics].filter((e) => (e.kind === 'villager' || e.kind === 'villager_f') && e.ai);
+    if (!vs.length) return null;
+    const alive = vs.filter((e) => !e.ai.dead);
+    const timeLeft = alive.length ? Math.min(...alive.map((e) => e.ai.timeLeft)) : 0;
+    return {
+      count: vs.length,
+      states: vs.map((e) => (e.ai.dead ? '💀' : e.ai.state)).join('/'),
+      wood: vs.reduce((s, e) => s + (e.ai.wood || 0), 0),
+      stone: vs.reduce((s, e) => s + (e.ai.stone || 0), 0),
+      timeLeft: Number.isFinite(timeLeft) ? timeLeft : Infinity,
+      alive: alive.length > 0,
+      child: !!this.childBorn,
+    };
   }
 
   describeState() {
@@ -1241,5 +1386,6 @@ export class World {
       if (e.update) e.update(dt, e);
       if (e.mixer) e.mixer.update(dt);
     }
+    this._checkChild(dt);
   }
 }

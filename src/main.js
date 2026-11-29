@@ -6,7 +6,7 @@ import { speak, stopSpeaking, voiceAvailable, listVoices } from './voice.js';
 import { MusicBox } from './music.js';
 import { Placement } from './placement.js';
 
-const VERSION = '0.7.0';
+const VERSION = '0.7.1';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -61,7 +61,7 @@ const world = new World(scene);
 
 world.onVillagerEvent = (msg) => {
   addMessage('entite', msg);
-  if (voiceOn) speak(msg);
+  if (voiceOn && (/💀|🌱|👶/.test(msg) || msg.includes('SURVIT'))) speak(msg);
 };
 const villagerHud = document.getElementById('villagerHud');
 
@@ -312,7 +312,8 @@ function startGame() {
   world.generateLandscape();
   world.pulse();
   world.spawn('villager', 1, 6, { x: camera.position.x, z: camera.position.z });
-  addMessage('entite', "Un monde vient de naître — prairie, collines, forêt. Aucune main humaine ne l'a touché. Un habitant erre déjà… attention, il ne tiendra pas longtemps sans abri. Explore… et quand tu voudras que quelque chose existe, dis-le-moi.");
+  world.spawn('villager_f', 1, 6, { x: camera.position.x + 3, z: camera.position.z });
+  addMessage('entite', "Un monde vient de naître — prairie, collines, forêt. Aucune main humaine ne l'a touché. Deux habitants errent déjà… attention, ils ne tiendront pas longtemps sans abri. Explore… et quand tu voudras que quelque chose existe, dis-le-moi.");
   console.log('[L\'Entretien] monde généré (état = world)');
 }
 
@@ -544,7 +545,7 @@ function animate() {
     const s = world.villagerStatus();
     if (s) {
       villagerHud.classList.remove('hidden');
-      villagerHud.textContent = `🧍 habitant : ${s.state} · 🪓 bois ${s.wood} · ${s.alive ? '⏳ ' + Math.max(0, Math.ceil(s.timeLeft)) + 's' : '💀'}`;
+      villagerHud.textContent = `🧍 x${s.count} [${s.states}] · 🪓${s.wood} 🪨${s.stone}${s.child ? ' · 👶' : ''} · ${s.alive ? (Number.isFinite(s.timeLeft) ? '⏳ ' + Math.max(0, Math.ceil(s.timeLeft)) + 's' : '✅') : '💀'}`;
     } else {
       villagerHud.classList.add('hidden');
     }

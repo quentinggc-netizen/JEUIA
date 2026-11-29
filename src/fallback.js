@@ -53,6 +53,7 @@ const OBJECTS = [
   { keys: ['robot3d'], object: 'robot3d', count: 1, radius: 8, replies: ["Un vrai robot 3D apparaît.", ""] },
   { keys: ['boombox', 'radio', 'enceinte'], object: 'boombox', count: 1, radius: 6, replies: ["Une boombox flotte.", ""] },
   { keys: ['habitant', 'villager', 'paysan', 'personne', 'bonhomme'], object: 'villager', count: 1, radius: 6, replies: ["Un habitant apparaît devant toi.", "Quelqu'un rejoint le void."] },
+  { keys: ['habitante', 'femme', 'dame'], object: 'villager_f', count: 1, radius: 6, replies: ["Une habitante apparaît.", "Elle rejoint le monde."] },
   { keys: ['puits', 'well'], object: 'well', count: 1, radius: 8, replies: ["Un puits est construit.", "L'eau est là."] },
   { keys: ['jardin', 'potager', 'garden'], object: 'garden', count: 1, radius: 8, replies: ["Un jardin prend forme.", "Des fleurs poussent en carré."] },
 ];

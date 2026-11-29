@@ -102,17 +102,24 @@ assert.ok(![...w.dynamics].some((e) => e.kind === 'tree'), 'annuler ne place rie
 const w2 = new World(new THREE.Scene());
 w2.spawn('house', 1, 0, { x: 0, z: 0 }, { at: { x: 5, z: 0 } });
 w2.spawn('tree', 1, 0, { x: 0, z: 0 }, { at: { x: 9, z: 0 } });
+w2.spawn('rock', 1, 0, { x: 0, z: 0 }, { at: { x: -6, z: 0 } });
 w2.spawn('villager', 1, 0, { x: 0, z: 0 }, { at: { x: 0, z: 0 } });
-let survived = false;
-for (let i = 0; i < 6000 && !survived; i++) {
-  w2.update(0.1);
-  const v = [...w2.dynamics].find((e) => e.kind === 'villager');
-  survived = v?.ai?.state === 'survived';
-}
+w2.spawn('villager_f', 1, 0, { x: 0, z: 0 }, { at: { x: 2, z: 0 } });
+for (let i = 0; i < 8000 && !w2.childBorn; i++) w2.update(0.1);
 const kinds2 = [...w2.dynamics].map((e) => e.kind);
-assert.ok(survived, 'avec une maison et un arbre, l’habitant doit survivre');
+const vMale = [...w2.dynamics].find((e) => e.kind === 'villager');
+const vFem = [...w2.dynamics].find((e) => e.kind === 'villager_f');
+assert.ok(vMale?.ai?.state === 'survived', 'l’habitant mâle doit survivre (maison + arbre)');
+assert.ok(vFem?.ai?.state === 'live', 'l’habitante doit s’installer (live)');
+assert.equal(vFem?.ai?.wood || 0, 0, 'la femme ne doit PAS couper de bois');
 assert.ok(kinds2.includes('well'), 'le puits doit être construit');
 assert.ok(kinds2.includes('garden'), 'le jardin doit être construit');
+const well = [...w2.dynamics].find((e) => e.kind === 'well');
+const house = [...w2.dynamics].find((e) => e.kind === 'house');
+assert.ok(Math.abs(well.obj.position.x - (house.obj.position.x + 3.5)) < 0.6, 'le puits doit être à côté de la maison, pas dessus');
+assert.ok(w2.childBorn, 'un enfant doit naître quand les deux sont installés');
+assert.equal([...w2.dynamics].filter((e) => e.kind === 'villager' || e.kind === 'villager_f').length, 3, '3 personnages après la naissance');
+assert.ok(vMale.ai.stone >= 0 && typeof vMale.ai.stone === 'number');
 
 const w3 = new World(new THREE.Scene());
 w3.spawn('villager', 1, 0, { x: 0, z: 0 }, { at: { x: 0, z: 0 } });

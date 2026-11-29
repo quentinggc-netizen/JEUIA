@@ -151,3 +151,10 @@ Quand l'entité (ou le mode local) crée un objet (`spawn`/`model`/`build`), il 
 - Si le joueur place une **maison**, l'habitant : va à la maison → **prend une hache** → va à l'arbre le plus proche → **coupe du bois** (l'arbre tremble puis tombe) → construit un **puits** (2 bois) puis un **jardin clôturé** (2 bois) autour de la maison → **il survit** (état `survived`).
 - HUD en bas à droite : état, bois, temps restant. L'entité annonce chaque étape dans le chat (et à voix haute si 🔊 actif).
 - Nouveaux objets : `well` (puits), `garden` (potager clôturé) — dispo aussi au chat/IA.
+
+## Correctifs v0.7.1
+- Puits et jardin placés **à côté** de la maison (offsets fixes +3.5 m / +3.8 m), plus de chevauchement.
+- Les personnages (habitants, animaux, modèles animés) **suivent le dénivelé du terrain** en marchant (`_h(x,z)` appliqué à chaque frame).
+- **Habitante** (`villager_f` : robe, cheveux) spawée avec l'habitant au démarrage. Quand les deux sont installés (mâle `survived` + femme `live`), ils **rentrent dans la maison, disparaissent 3 s, ressortent avec un enfant** (👶, échelle 0.55).
+- **Seuls les hommes** coupent du bois / récoltent de la pierre (`canGather = gender m && !child`) ; la femme s'installe simplement. La pierre se récolte sur les rochers (qui s'épuisent après 4 coups).
+- **Voix limitée** : seules les annonces importantes sont dites à voix haute (💀 mort, 🌱 survie, 👶 naissance, « SURVIT »).

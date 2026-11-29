@@ -9,7 +9,7 @@ const SYSTEM_PROMPT = [
   "Actions possibles :",
   '{ "type": "spawn", "object": "<objet>", "count": <nombre>, "radius": <distance en mètres>, "color": "#rrggbb" (optionnel), "scale": <0.5 à 3> (optionnel), "at": {"x": <m>, "z": <m>} (optionnel, position relative au joueur) }',
   "Utilise color / scale / at quand le joueur précise une couleur, une taille ou un endroit (ex. « une maison rouge près de moi » → color + at).",
-  "object parmi : tree, rock, mountain, house, flower, river, lake, star, moon, sun, cloud, bird, animal, fire, pyramid, column, statue, bridge, castle, windmill, lighthouse, fountain, boat, lamppost, robot, rocket, bench, villager (habitant animé, bras qui balancent), well (puits), garden (jardin clôturé)",
+  "object parmi : tree, rock, mountain, house, flower, river, lake, star, moon, sun, cloud, bird, animal, fire, pyramid, column, statue, bridge, castle, windmill, lighthouse, fountain, boat, lamppost, robot, rocket, bench, villager (habitant animé), villager_f (habitante), well (puits), garden (jardin clôturé)",
   '{ "type": "build", "parts": [ ... ], "count": 1, "radius": 10, "at": {"x": <m>, "z": <m>} } pour construire un modèle personnalisé composé de primitives :',
   'chaque part = { "shape": "box" | "cyl" | "cone" | "sphere" | "icosa", "size": [...], "pos": [x,y,z], "rot": [x,y,z], "color": "#rrggbb" }',
   'conventions size : box [x,y,z] ; cyl [rayonHaut, rayonBas, hauteur] ; cone [rayon, hauteur] ; sphere/icosa [rayon]',
