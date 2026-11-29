@@ -22,9 +22,19 @@
   </div>
 </div>
 
+<div id="errbar" class="hidden"></div>
+
+<div id="villagerHud" class="hidden"></div>
+
 <div id="hud">
   <div id="title">L'ENTRETIEN <span>— prototype 3D</span></div>
-  <button id="configBtn" title="Configurer l'entité (IA)">⚙</button>
+  <div class="hudbtns">
+    <button id="voiceBtn" title="Voix de l'entité (TTS)">🔊</button>
+    <button id="musicBtn" title="Musique de fond">🎵</button>
+    <button id="startBtn" title="Commencer — faire naître le monde">▶</button>
+    <button id="previewBtn" title="Aperçu d'un habitant (modèle simple animé)">👁</button>
+    <button id="configBtn" title="Configurer l'entité (IA)">⚙</button>
+  </div>
 </div>
 
 <div id="chat">
@@ -32,16 +42,28 @@
   <div id="inputRow">
     <span id="prompt">›</span>
     <input id="input" type="text" autocomplete="off" placeholder="Parle à l'entité… (ex : « crée une forêt », « fais nuit »)">
+    <button id="micBtn" title="Parler à l'entité avec le micro (reconnaissance vocale)">🎙</button>
   </div>
 </div>
 
 <div id="config" class="hidden">
   <h2>ENTITÉ (IA)</h2>
+  <div class="presets">
+    <button type="button" data-preset="mistral">Mistral AI</button>
+    <button type="button" data-preset="openai">OpenAI</button>
+    <button type="button" data-preset="ollama">Ollama (local)</button>
+  </div>
   <label style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="useLLM"> Utiliser une vraie IA (LLM)</label>
   <label>Endpoint (OpenAI-compatible)<input id="endpoint" type="text" spellcheck="false"></label>
   <label>Modèle<input id="model" type="text" spellcheck="false"></label>
   <label>Clé API<input id="apiKey" type="password" placeholder="reste dans ton navigateur uniquement"></label>
-  <p class="hint">Sans clé : entité locale hors-ligne (le jeu marche quand même).<br>Ollama local : <code>http://localhost:11434/v1/chat/completions</code> (lancer avec <code>OLLAMA_ORIGINS=* ollama serve</code>).</p>
+  <label>Voix de l'entité<select id="voiceSelect"></select></label>
+  <p class="hint">Préréglage **Mistral AI** par défaut : clé API sur <code>console.mistral.ai</code> (section API keys). La clé reste dans ton navigateur uniquement.<br>Ollama local : <code>http://localhost:11434/v1/chat/completions</code> (lancer avec <code>OLLAMA_ORIGINS=* ollama serve</code>).</p>
+  <label>Qualité graphique<select id="qualitySelect"><option value="auto">Auto (adaptatif)</option><option value="2">Haute</option><option value="1">Moyenne</option><option value="0">Basse</option></select></label>
+  <p class="hint" id="gpuInfo">GPU : …</p>
+  <p class="hint" id="micInfo">Micro : détection en attente…</p>
+  <button id="testMic">Détecter le micro</button>
+  <label style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="softGl"> Rendu logiciel (SwiftShader) — à cocher si l'écran 3D est noir, puis relancer l'exe</label>
   <button id="saveConfig">Enregistrer</button>
   <button id="closeConfig">Fermer</button>
 </div>
