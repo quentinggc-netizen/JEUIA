@@ -446,6 +446,45 @@ const BUILDERS = {
     g.userData.armR = armR;
     return g;
   },
+  well() {
+    const g = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.9, 0.9, 12), mat(0x8a8a92));
+    wall.position.y = 0.45;
+    g.add(wall);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(0.7, 12), new THREE.MeshStandardMaterial({ color: 0x2a6fd4, roughness: 0.2, emissive: 0x0a2a66, emissiveIntensity: 0.6 }));
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = 0.75;
+    g.add(water);
+    for (const x of [-0.8, 0.8]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 6), mat(0x6b4a2b));
+      post.position.set(x, 0.8, 0);
+      g.add(post);
+    }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.6, 4), mat(0x8a4b3a));
+    roof.position.y = 1.9;
+    roof.rotation.y = Math.PI / 4;
+    g.add(roof);
+    return g;
+  },
+  garden() {
+    const g = new THREE.Group();
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 3), mat(0x5a4632));
+    soil.position.y = 0.05;
+    g.add(soil);
+    for (let i = 0; i < 6; i++) {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), mat(pick([0xff5f8f, 0xffd54f, 0xb388ff])));
+      f.position.set(rand(-1.2, 1.2), 0.18, rand(-1.2, 1.2));
+      g.add(f);
+    }
+    const fenceMat = mat(0x7a5c3e);
+    for (const [x, z, ry] of [[0, -1.6, 0], [0, 1.6, 0], [-1.6, 0, Math.PI / 2], [1.6, 0, Math.PI / 2]]) {
+      const fence = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 0.08), fenceMat);
+      fence.position.set(x, 0.25, z);
+      fence.rotation.y = ry;
+      g.add(fence);
+    }
+    return g;
+  },
   bench() {
     const g = new THREE.Group();
     const wm = mat(0x7a5c3e);
@@ -874,14 +913,9 @@ export class World {
       };
     } else if (kind === 'villager') {
       entry.baseY = obj.position.y;
-      entry.update = (dt, e) => {
-        e.t += dt;
-        e.obj.position.y = e.baseY + Math.abs(Math.sin(e.t * 2)) * 0.04;
-        if (e.obj.userData.armL) {
-          e.obj.userData.armL.rotation.z = 0.15 + Math.sin(e.t * 2) * 0.18;
-          e.obj.userData.armR.rotation.z = -0.15 - Math.sin(e.t * 2) * 0.18;
-        }
-      };
+      entry.home = obj.position.clone();
+      entry.ai = { state: 'wander', wood: 0, timeLeft: 120, dead: false, t: 0, wellBuilt: false, gardenBuilt: false };
+      entry.update = (dt, e) => this._villagerAI(e, dt);
     }
     this.dynamics.add(entry);
     return entry;
@@ -961,6 +995,147 @@ export class World {
     this.scene.add(im);
     this.statics.push(im);
     return im;
+  }
+
+  _makeAxe() {
+    const g = new THREE.Group();
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 6), mat(0x6b4a2b));
+    handle.rotation.z = Math.PI / 2;
+    g.add(handle);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.22), mat(0xb8c0cc, { metalness: 0.7, roughness: 0.3 }));
+    head.position.x = 0.28;
+    g.add(head);
+    return g;
+  }
+
+  _villagerAI(e, dt) {
+    const ai = e.ai;
+    const obj = e.obj;
+    if (!ai || ai.dead) {
+      if (ai?.dead) obj.rotation.x = Math.min(Math.PI / 2, obj.rotation.x + dt * 2);
+      return;
+    }
+    ai.timeLeft -= dt;
+    if (ai.timeLeft <= 0) {
+      ai.dead = true;
+      tint(obj, 0x555560);
+      this.onVillagerEvent?.("💀 L'habitant n'a trouvé ni abri ni nourriture… il s'effondre au bout de 2 minutes.");
+      return;
+    }
+    ai.t += dt;
+    obj.position.y = (e.baseY || 0) + Math.abs(Math.sin(ai.t * 2)) * 0.04;
+    if (obj.userData.armL) {
+      const swing = ai.state === 'chop' ? Math.sin(ai.t * 14) * 0.9 : Math.sin(ai.t * 2) * 0.18;
+      obj.userData.armL.rotation.z = 0.15 + swing;
+      obj.userData.armR.rotation.z = -0.15 - swing;
+    }
+    const speed = ai.state === 'wander' ? 1.4 : 2.6;
+    const moveTo = (tx, tz, arriveDist = 0.8) => {
+      const dx = tx - obj.position.x;
+      const dz = tz - obj.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d < arriveDist) return true;
+      obj.position.x += (dx / d) * speed * dt;
+      obj.position.z += (dz / d) * speed * dt;
+      obj.rotation.y = Math.atan2(dx, dz);
+      return false;
+    };
+    const wander = () => {
+      if (ai.t > 5 || ai.tx === undefined) {
+        ai.t = 0;
+        ai.tx = (e.home?.x ?? obj.position.x) + rand(-7, 7);
+        ai.tz = (e.home?.z ?? obj.position.z) + rand(-7, 7);
+      }
+      moveTo(ai.tx, ai.tz, 1.2);
+    };
+    const house = [...this.dynamics].find((x) => x.kind === 'house' || x.kind === 'model:house');
+    const tree = [...this.dynamics].find((x) => x.kind === 'tree' && !x.chopped);
+
+    switch (ai.state) {
+      case 'wander':
+        if (house) {
+          ai.state = 'go_house';
+          this.onVillagerEvent?.("L'habitant aperçoit une maison et s'y dirige.");
+        } else wander();
+        break;
+      case 'go_house':
+        if (house && moveTo(house.obj.position.x, house.obj.position.z)) {
+          ai.state = 'take_axe';
+          ai.t = 0;
+        } else if (!house) ai.state = 'wander';
+        break;
+      case 'take_axe':
+        if (!ai.axe) {
+          ai.axe = this._makeAxe();
+          obj.add(ai.axe);
+          ai.axe.position.set(0.32, 0.75, 0.15);
+          this.onVillagerEvent?.('Il prend une hache à la maison.');
+        }
+        if (ai.t > 1.5) ai.state = 'go_tree';
+        break;
+      case 'go_tree':
+        if (!tree) { ai.state = house ? 'go_house' : 'wander'; break; }
+        if (moveTo(tree.obj.position.x + 1.2, tree.obj.position.z)) {
+          ai.state = 'chop';
+          ai.t = 0;
+        }
+        break;
+      case 'chop': {
+        if (!tree || tree.chopped) { ai.state = 'go_tree'; break; }
+        tree.shake = 1;
+        tree.obj.rotation.z = Math.sin(ai.t * 25) * 0.06;
+        if (ai.t > 1.2) {
+          ai.t = 0;
+          ai.wood++;
+          this.onVillagerEvent?.(`Il coupe du bois… (bois : ${ai.wood})`);
+          tree.chops = (tree.chops || 0) + 1;
+          if (tree.chops >= 4) {
+            tree.chopped = true;
+            this.scene.remove(tree.obj);
+            this.dynamics.delete(tree);
+            this._dispose(tree.obj);
+            this.onVillagerEvent?.("L'arbre tombe.");
+          }
+          if (ai.wood >= 2 && !ai.wellBuilt) ai.state = 'build_well';
+          else if (ai.wood >= 4 && ai.wellBuilt && !ai.gardenBuilt) ai.state = 'build_garden';
+          else ai.state = 'go_tree';
+        }
+        break;
+      }
+      case 'build_well': {
+        const p = house.obj.position;
+        this.spawn('well', 1, 2, { x: p.x, z: p.z });
+        ai.wellBuilt = true;
+        this.onVillagerEvent?.('Avec le bois, il construit un puits près de la maison.');
+        ai.state = ai.wood >= 4 ? 'build_garden' : 'go_tree';
+        break;
+      }
+      case 'build_garden': {
+        const p = house.obj.position;
+        this.spawn('garden', 1, 3, { x: p.x, z: p.z });
+        ai.gardenBuilt = true;
+        ai.state = 'survived';
+        ai.timeLeft = Infinity;
+        this.onVillagerEvent?.("🌱 Il aménage un jardin autour de la maison. L'habitant SURVIT !");
+        break;
+      }
+      case 'survived': {
+        const p = house ? house.obj.position : e.home;
+        if (ai.t > 6 || ai.tx === undefined) {
+          ai.t = 0;
+          ai.tx = p.x + rand(-4, 4);
+          ai.tz = p.z + rand(-4, 4);
+        }
+        moveTo(ai.tx, ai.tz, 1.0);
+        break;
+      }
+    }
+  }
+
+  villagerStatus() {
+    const v = [...this.dynamics].find((e) => e.kind === 'villager');
+    if (!v || !v.ai) return null;
+    return { state: v.ai.dead ? 'mort 💀' : v.ai.state, wood: v.ai.wood, timeLeft: v.ai.timeLeft, alive: !v.ai.dead };
   }
 
   describeState() {

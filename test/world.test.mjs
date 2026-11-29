@@ -99,4 +99,29 @@ pl.begin(inst2);
 pl.cancel();
 assert.ok(![...w.dynamics].some((e) => e.kind === 'tree'), 'annuler ne place rien');
 
+const w2 = new World(new THREE.Scene());
+w2.spawn('house', 1, 0, { x: 0, z: 0 }, { at: { x: 5, z: 0 } });
+w2.spawn('tree', 1, 0, { x: 0, z: 0 }, { at: { x: 9, z: 0 } });
+w2.spawn('villager', 1, 0, { x: 0, z: 0 }, { at: { x: 0, z: 0 } });
+let survived = false;
+for (let i = 0; i < 6000 && !survived; i++) {
+  w2.update(0.1);
+  const v = [...w2.dynamics].find((e) => e.kind === 'villager');
+  survived = v?.ai?.state === 'survived';
+}
+const kinds2 = [...w2.dynamics].map((e) => e.kind);
+assert.ok(survived, 'avec une maison et un arbre, l’habitant doit survivre');
+assert.ok(kinds2.includes('well'), 'le puits doit être construit');
+assert.ok(kinds2.includes('garden'), 'le jardin doit être construit');
+
+const w3 = new World(new THREE.Scene());
+w3.spawn('villager', 1, 0, { x: 0, z: 0 }, { at: { x: 0, z: 0 } });
+let deathMsg = false;
+w3.onVillagerEvent = (m) => { if (m.includes('💀')) deathMsg = true; };
+for (let i = 0; i < 1400; i++) w3.update(0.1);
+const v3 = [...w3.dynamics].find((e) => e.kind === 'villager');
+assert.ok(v3.ai.dead, 'sans maison, l’habitant doit mourir (~120s)');
+assert.ok(deathMsg, 'un événement de mort doit être émis');
+assert.ok(w3.villagerStatus().alive === false);
+
 console.log('world tests OK');

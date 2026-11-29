@@ -145,3 +145,9 @@ Quand l'entité (ou le mode local) crée un objet (`spawn`/`model`/`build`), il 
 - **clic gauche ou Entrée** = valider (l'objet devient opaque et solide)
 - **X ou Retour arrière** = annuler
 - plusieurs objets sont placés à la suite (file d'attente)
+
+## Boucle de survie de l'habitant (v0.7.0)
+- Un habitant apparaît au lancement du monde. **Sans rien, il erre sans but et meurt au bout de 120 s** (compteur ⏳ dans le HUD, il tombe gris + annonce 💀).
+- Si le joueur place une **maison**, l'habitant : va à la maison → **prend une hache** → va à l'arbre le plus proche → **coupe du bois** (l'arbre tremble puis tombe) → construit un **puits** (2 bois) puis un **jardin clôturé** (2 bois) autour de la maison → **il survit** (état `survived`).
+- HUD en bas à droite : état, bois, temps restant. L'entité annonce chaque étape dans le chat (et à voix haute si 🔊 actif).
+- Nouveaux objets : `well` (puits), `garden` (potager clôturé) — dispo aussi au chat/IA.
