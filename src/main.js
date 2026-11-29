@@ -6,7 +6,7 @@ import { speak, stopSpeaking, voiceAvailable, listVoices } from './voice.js';
 import { MusicBox } from './music.js';
 import { Placement } from './placement.js';
 
-const VERSION = '0.7.1';
+const VERSION = '0.8.0';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -209,6 +209,11 @@ function enqueueActions(actions) {
       continue;
     }
     if (a.type === 'spawn' || a.type === 'model' || a.type === 'build') {
+      const allow = world.allowPlayerAction(a);
+      if (!allow.ok) {
+        addMessage('entite', `Limite atteinte : tu ne peux créer qu'un seul « ${allow.kind} » au départ. Ensuite, les habitants sont autonomes.`);
+        continue;
+      }
       const n = Math.min(Math.max(a.count | 0, 1), 20);
       for (let i = 0; i < n; i++) placementQueue.push(a);
     } else {
@@ -311,9 +316,7 @@ function startGame() {
   if (startBtn) startBtn.classList.add('hidden');
   world.generateLandscape();
   world.pulse();
-  world.spawn('villager', 1, 6, { x: camera.position.x, z: camera.position.z });
-  world.spawn('villager_f', 1, 6, { x: camera.position.x + 3, z: camera.position.z });
-  addMessage('entite', "Un monde vient de naître — prairie, collines, forêt. Aucune main humaine ne l'a touché. Deux habitants errent déjà… attention, ils ne tiendront pas longtemps sans abri. Explore… et quand tu voudras que quelque chose existe, dis-le-moi.");
+  addMessage('entite', "Un monde vient de naître — prairie, collines, forêt. Aucune main humaine ne l'a touché : il est vide. Pour fonder un village, crée un habitant, une habitante, une maison et un arbre (une seule fois chacun), puis dis « développer le village ». Ensuite, les habitants vivent tout seuls.");
   console.log('[L\'Entretien] monde généré (état = world)');
 }
 
@@ -330,6 +333,9 @@ async function sendText(text) {
     if (START_RE.test(text)) startGame();
     else addMessage('entite', "Pas encore. Quand tu seras prêt, dis « commencer » — je ferai naître le monde.");
     return;
+  }
+  if (gameState === 'world' && /dévelop|festival|fête du village|faire grandir|fonde(r)? le village/i.test(text)) {
+    world.villageEvent();
   }
   busy = true;
   const pending = addMessage('entite', '…');
@@ -545,7 +551,8 @@ function animate() {
     const s = world.villagerStatus();
     if (s) {
       villagerHud.classList.remove('hidden');
-      villagerHud.textContent = `🧍 x${s.count} [${s.states}] · 🪓${s.wood} 🪨${s.stone}${s.child ? ' · 👶' : ''} · ${s.alive ? (Number.isFinite(s.timeLeft) ? '⏳ ' + Math.max(0, Math.ceil(s.timeLeft)) + 's' : '✅') : '💀'}`;
+      const vi = world.villageInfo();
+      villagerHud.textContent = `🧍 pop ${vi.pop} · 🏠 x${vi.houses} · 🪓${world.woodStock} 🪨${world.stoneStock}${world.villageDeveloped ? ' · 📈 village en développement' : ''} · ${s.alive ? (Number.isFinite(s.timeLeft) ? '⏳ ' + Math.max(0, Math.ceil(s.timeLeft)) + 's' : '✅') : '💀'}`;
     } else {
       villagerHud.classList.add('hidden');
     }

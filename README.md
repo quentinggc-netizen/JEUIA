@@ -158,3 +158,11 @@ Quand l'entité (ou le mode local) crée un objet (`spawn`/`model`/`build`), il 
 - **Habitante** (`villager_f` : robe, cheveux) spawée avec l'habitant au démarrage. Quand les deux sont installés (mâle `survived` + femme `live`), ils **rentrent dans la maison, disparaissent 3 s, ressortent avec un enfant** (👶, échelle 0.55).
 - **Seuls les hommes** coupent du bois / récoltent de la pierre (`canGather = gender m && !child`) ; la femme s'installe simplement. La pierre se récolte sur les rochers (qui s'épuisent après 4 coups).
 - **Voix limitée** : seules les annonces importantes sont dites à voix haute (💀 mort, 🌱 survie, 👶 naissance, « SURVIT »).
+
+## Village autonome (v0.8.0)
+- **Début vide** : plus de PNJ au lancement. Le joueur crée (une seule fois chacun, limites forcées) : 1 habitant (`villager`), 1 habitante (`villager_f`), 1 maison (`house`), 1 arbre (`tree`). Ensuite les personnages sont **autonomes**.
+- **Cycle de vie** : durée de vie 240–360 s (mort de vieillesse 💀), faim 120 s sans maison. Maison → hache → bois → puits + jardin → survie.
+- **Reproduction** : un couple adulte près d'une maison fait **2 enfants** toutes les 45 s (👶👶). L'enfant grandit à 60 s, puis fonde une **2ᵉ maison** 30 s plus tard (🏠).
+- **Pierre → chemins** : les hommes récoltent la pierre (rochers, 4 coups) ; dès que 2 maisons existent et stock ≥ 2, un **chemin** les relie (🛤️).
+- **Événement joueur** : « développer le village » (ou « fête du village », « festival »…) → `villageEvent()` : le village se développe tout seul (nouvelle maison toutes les 60 s, max 8, 📈).
+- HUD : population, maisons, stocks bois/pierre, état développement.

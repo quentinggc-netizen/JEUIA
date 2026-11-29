@@ -581,6 +581,16 @@ export class World {
     this.statics = [];
     this.terrain = null;
     this._h = () => 0;
+    this.woodStock = 0;
+    this.stoneStock = 0;
+    this.villageDeveloped = false;
+    this.builtPaths = new Set();
+    this.growTimer = 60;
+    this.playerPlaced = {};
+    this.popCap = 12;
+    this.houseCap = 8;
+    this.stoneMined = 0;
+    this.rockTimer = 0;
     this._env();
     this._orb();
     this.setSky('night');
@@ -950,7 +960,7 @@ export class World {
     } else if (kind === 'villager' || kind === 'villager_f') {
       entry.baseY = obj.position.y;
       entry.home = obj.position.clone();
-      entry.ai = { gender: kind === 'villager_f' ? 'f' : 'm', state: 'wander', wood: 0, stone: 0, timeLeft: 120, dead: false, t: 0, wellBuilt: false, gardenBuilt: false, child: false };
+      entry.ai = { gender: kind === 'villager_f' ? 'f' : 'm', state: 'wander', wood: 0, stone: 0, timeLeft: 120, dead: false, t: 0, wellBuilt: false, gardenBuilt: false, child: false, age: 0, lifespan: rand(240, 360), housePlan: 0 };
       entry.update = (dt, e) => this._villagerAI(e, dt);
     }
     this.dynamics.add(entry);
@@ -1004,6 +1014,7 @@ export class World {
     this._scatterAt(new THREE.SphereGeometry(0.12, 6, 5), mat(0xffd54f), this._scatterPositions(90, 220, 6), 0.25, false);
     this._scatterAt(new THREE.ConeGeometry(0.09, 0.35, 5), mat(0x4caf50), this._scatterPositions(500, 220, 4), 0.15, false);
     for (let i = 0; i < 5; i++) this.spawn('bird', 1, 30, { x: 0, z: 0 });
+    for (let i = 0; i < 12; i++) this.spawn('rock', 1, 200, { x: 0, z: 0 });
   }
 
   _scatterPositions(count, area, minR) {
@@ -1051,6 +1062,26 @@ export class World {
     if (ai.dead) {
       obj.rotation.x = Math.min(Math.PI / 2, obj.rotation.x + dt * 2);
       return;
+    }
+    ai.age = (ai.age || 0) + dt;
+    if (ai.age > (ai.lifespan || 300)) {
+      ai.dead = true;
+      tint(obj, 0x555560);
+      this.onVillagerEvent?.('💀 Un habitant est mort de vieillesse.');
+      return;
+    }
+    if (ai.child && ai.age > 60) {
+      ai.child = false;
+      obj.scale.setScalar(1);
+      ai.housePlan = 30;
+      this.onVillagerEvent?.("🧒 Un enfant a grandi : il devient adulte.");
+    }
+    if (!ai.child && ai.housePlan > 0) {
+      ai.housePlan -= dt;
+      if (ai.housePlan <= 0) {
+        ai.housePlan = -1;
+        this.foundHouse();
+      }
     }
     ai.timeLeft -= dt;
     if (ai.timeLeft <= 0) {
@@ -1135,6 +1166,7 @@ export class World {
         if (ai.t > 1.2) {
           ai.t = 0;
           ai.wood++;
+          this.woodStock++;
           this.onVillagerEvent?.(`Il coupe du bois… (bois : ${ai.wood})`);
           tree.chops = (tree.chops || 0) + 1;
           if (tree.chops >= 4) {
@@ -1164,6 +1196,8 @@ export class World {
         if (ai.t > 1.2) {
           ai.t = 0;
           ai.stone++;
+          this.stoneStock++;
+          this.stoneMined++;
           this.onVillagerEvent?.(`Il récolte de la pierre… (pierre : ${ai.stone})`);
           rock.chops = (rock.chops || 0) + 1;
           if (rock.chops >= 4) {
@@ -1198,7 +1232,9 @@ export class World {
       case 'survived':
       case 'live': {
         const p = house ? house.obj.position : e.home;
-        if (canGather && rock && ai.state === 'survived' && ai.t > 8) {
+        ai.mineCd = (ai.mineCd || 0) + dt;
+        if (canGather && rock && ai.state === 'survived' && ai.mineCd > 8) {
+          ai.mineCd = 0;
           ai.state = 'go_rock';
           break;
         }
@@ -1214,57 +1250,122 @@ export class World {
     obj.position.y = (this.terrain ? this._h(obj.position.x, obj.position.z) : 0) + Math.abs(Math.sin(ai.t * 2)) * 0.04;
   }
 
-  _checkChild(dt) {
-    if (this.childBorn) return;
-    const villagers = [...this.dynamics].filter((e) => (e.kind === 'villager' || e.kind === 'villager_f') && e.ai && !e.ai.dead);
-    const house = [...this.dynamics].find((x) => x.kind === 'house' || x.kind === 'model:house');
-    if (this._childPhase === 1) {
-      if (!house) { this._childPhase = 0; return; }
-      const allIn = villagers.every((e) => Math.hypot(e.obj.position.x - house.obj.position.x, e.obj.position.z - house.obj.position.z) < 1.0);
-      if (!allIn) return;
-      for (const e of villagers) {
-        e.ai.hidden = true;
-        e.obj.visible = false;
-        e.ai.t = 0;
+  _checkReproduction(dt) {
+    const pop = [...this.dynamics].filter((e) => (e.kind === 'villager' || e.kind === 'villager_f') && e.ai && !e.ai.dead).length;
+    if (pop >= this.popCap) return;
+    const houses = [...this.dynamics].filter((e) => e.kind === 'house' || e.kind === 'model:house');
+    const adults = [...this.dynamics].filter((e) => (e.kind === 'villager' || e.kind === 'villager_f') && e.ai && !e.ai.dead && !e.ai.child);
+    for (const h of houses) {
+      h.reproCd = (h.reproCd ?? 20) - dt;
+      if (h.reproCd > 0) continue;
+      const nearby = adults.filter((v) => Math.hypot(v.obj.position.x - h.obj.position.x, v.obj.position.z - h.obj.position.z) < 12);
+      const hasM = nearby.some((v) => v.ai.gender === 'm');
+      const hasF = nearby.some((v) => v.ai.gender === 'f');
+      if (!hasM || !hasF) continue;
+      h.reproCd = 45;
+      for (let i = 0; i < 2; i++) {
+        const ck = Math.random() < 0.5 ? 'villager' : 'villager_f';
+        this.spawn(ck, 1, 1, { x: 0, z: 0 }, { at: { x: h.obj.position.x + 1.5 + i, z: h.obj.position.z + 1.5 }, scale: 0.55 });
       }
-      this._childPhase = 2;
-      this._childTimer = 0;
-      return;
+      const kids = [...this.dynamics].filter((e) => e.kind === 'villager' || e.kind === 'villager_f').slice(-2);
+      for (const c of kids) {
+        if (c.ai) {
+          c.ai.child = true;
+          c.ai.timeLeft = Infinity;
+          c.ai.age = 0;
+          c.ai.lifespan = rand(240, 360);
+        }
+      }
+      this.onVillagerEvent?.('👶👶 Deux enfants naissent dans la maison !');
     }
-    if (this._childPhase === 2) {
-      this._childTimer += dt;
-      if (this._childTimer < 3 || !house) {
-        if (!house) this._childPhase = 0;
-        return;
+  }
+
+  _pathKey(a, b) {
+    return [a, b].map((p) => `${p.x.toFixed(0)},${p.z.toFixed(0)}`).sort().join('|');
+  }
+
+  _checkVillage(dt) {
+    const houses = [...this.dynamics].filter((e) => e.kind === 'house' || e.kind === 'model:house');
+    if (houses.length >= 2 && this.stoneStock >= 2) {
+      let built = false;
+      for (let i = 0; i < houses.length && !built; i++) {
+        for (let j = i + 1; j < houses.length && !built; j++) {
+          const key = this._pathKey(houses[i].obj.position, houses[j].obj.position);
+          if (!this.builtPaths.has(key)) {
+            this.builtPaths.add(key);
+            this.stoneStock -= 2;
+            this.applyActions([{ type: 'path', from: { x: houses[i].obj.position.x, z: houses[i].obj.position.z }, to: { x: houses[j].obj.position.x, z: houses[j].obj.position.z } }], { x: 0, z: 0 });
+            this.onVillagerEvent?.('🛤️ La pierre récoltée sert à relier les maisons par un chemin !');
+            built = true;
+          }
+        }
       }
-      this._childPhase = 0;
-      this.childBorn = true;
-      for (const e of villagers) {
-        e.ai.hidden = false;
-        e.obj.visible = true;
-        e.obj.position.x = house.obj.position.x + 1.6;
-        e.obj.position.z = house.obj.position.z + 1.6;
-        e.ai.state = e.ai.gender === 'f' ? 'live' : 'survived';
-      }
-      const childKind = Math.random() < 0.5 ? 'villager' : 'villager_f';
-      this.spawn(childKind, 1, 0.5, { x: 0, z: 0 }, { at: { x: house.obj.position.x + 1.2, z: house.obj.position.z }, scale: 0.55 });
-      const child = [...this.dynamics].filter((e) => e.kind === 'villager' || e.kind === 'villager_f').at(-1);
-      if (child?.ai) {
-        child.ai.timeLeft = Infinity;
-        child.ai.child = true;
-      }
-      this.onVillagerEvent?.('👶 …et ressortent avec un enfant !');
-      return;
     }
-    const hasM = villagers.some((e) => e.ai.gender === 'm' && e.ai.state === 'survived');
-    const hasF = villagers.some((e) => e.ai.gender === 'f' && (e.ai.state === 'live' || e.ai.state === 'survived'));
-    if (!hasM || !hasF || !house) return;
-    this._childPhase = 1;
-    for (const e of villagers) {
-      e.ai.state = 'enter_house';
-      e.ai.t = 0;
+    this.rockTimer += dt;
+    if (this.rockTimer > 20) {
+      this.rockTimer = 0;
+      const rocks = [...this.dynamics].filter((e) => e.kind === 'rock' && !e.depleted);
+      if (rocks.length < 4) this.spawn('rock', 1, 200, { x: 0, z: 0 });
     }
-    this.onVillagerEvent?.('Les deux habitants rentrent dans la maison…');
+    if (this.villageDeveloped) {
+      this.growTimer = (this.growTimer ?? 60) - dt;
+      if (this.growTimer <= 0) {
+        if (houses.length < this.houseCap) {
+          this.foundHouse();
+          this.onVillagerEvent?.('📈 Le village se développe…');
+        }
+        this.growTimer = 60;
+      }
+    }
+  }
+
+  foundHouse() {
+    const houses = [...this.dynamics].filter((e) => e.kind === 'house' || e.kind === 'model:house');
+    if (!houses.length || houses.length >= this.houseCap) return false;
+    const h = pick(houses);
+    const a = rand(0, Math.PI * 2);
+    const d = rand(8, 12);
+    const x = h.obj.position.x + Math.cos(a) * d;
+    const z = h.obj.position.z + Math.sin(a) * d;
+    this.spawn('house', 1, 0.5, { x: 0, z: 0 }, { at: { x, z } });
+    this.onVillagerEvent?.('🏠 Une nouvelle maison est fondée !');
+    return true;
+  }
+
+  villageEvent() {
+    const houses = [...this.dynamics].filter((e) => e.kind === 'house' || e.kind === 'model:house');
+    if (!houses.length) {
+      this.onVillagerEvent?.("Il faut d'abord une maison pour fonder un village.");
+      return false;
+    }
+    this.villageDeveloped = true;
+    this.growTimer = 30;
+    this.foundHouse();
+    this.onVillagerEvent?.('🎉 Événement déclenché par le joueur : le village va se développer tout seul !');
+    return true;
+  }
+
+  playerLimits() {
+    return { villager: 1, villager_f: 1, house: 1, tree: 1 };
+  }
+
+  allowPlayerAction(a) {
+    const inst = this.makeFromAction(a);
+    if (!inst) return { ok: true, kind: null };
+    let kind = inst.kind.startsWith('model:') ? inst.kind.slice(6) : inst.kind;
+    const limits = this.playerLimits();
+    if (limits[kind] !== undefined) {
+      this.playerPlaced = this.playerPlaced || {};
+      if ((this.playerPlaced[kind] || 0) >= limits[kind]) return { ok: false, kind };
+      this.playerPlaced[kind] = (this.playerPlaced[kind] || 0) + 1;
+    }
+    return { ok: true, kind };
+  }
+
+  villageInfo() {
+    const vs = [...this.dynamics].filter((e) => e.kind === 'villager' || e.kind === 'villager_f');
+    const houses = [...this.dynamics].filter((e) => e.kind === 'house' || e.kind === 'model:house');
+    return { pop: vs.filter((e) => !e.ai?.dead).length, houses: houses.length };
   }
 
   villagerStatus() {
@@ -1386,6 +1487,7 @@ export class World {
       if (e.update) e.update(dt, e);
       if (e.mixer) e.mixer.update(dt);
     }
-    this._checkChild(dt);
+    this._checkReproduction(dt);
+    this._checkVillage(dt);
   }
 }
