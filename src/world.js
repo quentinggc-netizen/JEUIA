@@ -273,27 +273,27 @@ export class World {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.starMat = new THREE.PointsMaterial({ color: 0xcfe0ff, size: 1.4, sizeAttenuation: false, transparent: true, opacity: 1, depthWrite: false });
+    this.starMat = new THREE.PointsMaterial({ color: 0xcfe0ff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 1, depthWrite: false });
     this.stars = new THREE.Points(geo, this.starMat);
     scene.add(this.stars);
 
     const grid = new THREE.GridHelper(400, 80, 0x1f5f4f, 0x0f2f28);
     grid.material.transparent = true;
-    grid.material.opacity = 0.5;
+    grid.material.opacity = 0.7;
     scene.add(grid);
   }
 
   _orb() {
     const g = new THREE.Group();
     this.orbCore = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.5, 1),
+      new THREE.IcosahedronGeometry(0.8, 1),
       new THREE.MeshStandardMaterial({ color: 0x66ffee, emissive: 0x2affcc, emissiveIntensity: 1.4, flatShading: true })
     );
     g.add(this.orbCore);
     const n = 350;
     const pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      const r = rand(0.8, 1.7);
+      const r = rand(1.2, 2.4);
       const th = rand(0, Math.PI * 2);
       const ph = Math.acos(rand(-1, 1));
       pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
@@ -304,7 +304,7 @@ export class World {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.orbHalo = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x66ffee, size: 0.06, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
     g.add(this.orbHalo);
-    this.orbLight = new THREE.PointLight(0x66ffee, 60, 60, 1.8);
+    this.orbLight = new THREE.PointLight(0x66ffee, 90, 80, 1.8);
     g.add(this.orbLight);
     g.position.set(0, 2.2, -4);
     this.scene.add(g);
@@ -470,7 +470,7 @@ export class World {
     this.pulseAmount = Math.max(0, this.pulseAmount - dt * 1.5);
     const s = 1 + this.pulseAmount * 0.35 + Math.sin(this.time * 2.5) * 0.03;
     this.orbCore.scale.setScalar(s);
-    this.orbLight.intensity = 60 + this.pulseAmount * 80 + Math.sin(this.time * 7) * 4;
+    this.orbLight.intensity = 90 + this.pulseAmount * 90 + Math.sin(this.time * 7) * 5;
     this.stars.rotation.y += dt * 0.004;
 
     if (this.weather) {

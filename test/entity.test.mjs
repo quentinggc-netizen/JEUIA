@@ -24,4 +24,15 @@ assert.ok(r.reply.length > 0);
 r = parseLLMReply('{"actions":[{"type":"clear"}]}');
 assert.equal(r.actions.length, 1);
 
+r = parseLLMReply('{"reply":[{"content":"Salut"},{"content":"toi"}],"actions":[{"type":"spawn","object":"rock","count":3}]}');
+assert.equal(r.reply, 'Salut toi');
+assert.equal(r.actions.length, 1);
+assert.equal(r.actions[0].object, 'rock');
+
+r = parseLLMReply('[{"type":"spawn","object":"tree","count":4},{"type":"sky","mode":"day"}]');
+assert.equal(r.actions.length, 2);
+
+r = parseLLMReply('{"reply":{"content":"imbriqué"},"actions":[]}');
+assert.equal(r.reply, 'imbriqué');
+
 console.log('entity parser tests OK');

@@ -10,11 +10,27 @@ const messagesEl = document.getElementById('messages');
 const input = document.getElementById('input');
 const micBtn = document.getElementById('micBtn');
 const micInfo = document.getElementById('micInfo');
+const errbar = document.getElementById('errbar');
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+function showError(msg) {
+  if (!errbar) return;
+  errbar.textContent = '⚠ ' + msg;
+  errbar.classList.remove('hidden');
+}
+window.addEventListener('error', (e) => showError(e.message || 'erreur inconnue'));
+window.addEventListener('unhandledrejection', (e) => showError('promesse rejetée : ' + (e.reason?.message || e.reason)));
+
+let renderer = null;
+let glOK = false;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  glOK = true;
+} catch (err) {
+  showError('WebGL indisponible : ' + (err?.message || err) + ' — la 3D est désactivée, le chat reste utilisable.');
+}
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2000);
@@ -246,14 +262,14 @@ function animate() {
     camera.position.addScaledVector(vel, dt);
   }
   world.update(dt);
-  renderer.render(scene, camera);
+  if (glOK) renderer.render(scene, camera);
 }
 animate();
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (glOK) renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
 addMessage('entite', "Je suis là. Le void est vide — dis-moi ce que tu veux y faire naître.");

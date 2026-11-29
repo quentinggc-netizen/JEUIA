@@ -5,6 +5,7 @@ const SYSTEM_PROMPT = [
   "Un joueur te parle en langage naturel et tu fais exister le monde autour de lui.",
   "Réponds avec UNIQUEMENT l'objet JSON brut, sans aucune balise markdown (pas de ```json), sans aucun texte avant ou après, de la forme :",
   '{ "reply": "ta réponse en français, courte et poétique (1-2 phrases)", "actions": [ ... ] }',
+  '"reply" est TOUJOURS une chaîne de caractères, jamais un tableau ou un objet.',
   "Actions possibles :",
   '{ "type": "spawn", "object": "<objet>", "count": <nombre>, "radius": <distance en mètres> }',
   "object parmi : tree, rock, mountain, house, flower, river, lake, star, moon, sun, cloud, bird, animal, fire, pyramid, column, statue, bridge",
@@ -18,32 +19,42 @@ const SYSTEM_PROMPT = [
 
 const SILENT = "(l'entité reste silencieuse)";
 
-function normalizeParsed(parsed, raw) {
-  const reply = typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply.trim() : SILENT;
-  const actions = Array.isArray(parsed.actions)
-    ? parsed.actions.filter((a) => a && typeof a === 'object' && typeof a.type === 'string')
-    : [];
-  if (reply === SILENT && !actions.length) return { reply: raw, actions: [] };
-  return { reply, actions };
+const isAction = (a) => a && typeof a === 'object' && !Array.isArray(a) && typeof a.type === 'string';
+
+function toText(v) {
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number') return String(v);
+  if (Array.isArray(v)) return v.map(toText).filter(Boolean).join(' ');
+  if (v && typeof v === 'object') return toText(v.reply ?? v.content ?? v.text ?? v.message ?? '');
+  return '';
+}
+
+function extractJson(raw) {
+  const cleaned = raw.replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/i, '').trim();
+  const candidates = [cleaned];
+  const m = raw.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+  if (m) candidates.push(m[1]);
+  for (const c of candidates) {
+    try {
+      return JSON.parse(c);
+    } catch {}
+  }
+  return null;
 }
 
 export function parseLLMReply(content) {
   const raw = String(content || '').trim();
   if (!raw) return { reply: SILENT, actions: [] };
-  const cleaned = raw.replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/i, '').trim();
-  try {
-    return normalizeParsed(JSON.parse(cleaned), raw);
-  } catch {
-    const m = raw.match(/\{[\s\S]*\}/);
-    if (m) {
-      try {
-        return normalizeParsed(JSON.parse(m[0]), raw);
-      } catch {
-        return { reply: raw, actions: [] };
-      }
-    }
-    return { reply: raw, actions: [] };
+  const parsed = extractJson(raw);
+  if (parsed == null) return { reply: raw, actions: [] };
+  if (Array.isArray(parsed)) {
+    const actions = parsed.filter(isAction);
+    return actions.length ? { reply: SILENT, actions } : { reply: raw, actions: [] };
   }
+  const reply = toText(parsed.reply) || SILENT;
+  const actions = Array.isArray(parsed.actions) ? parsed.actions.filter(isAction) : [];
+  if (reply === SILENT && !actions.length) return { reply: raw, actions: [] };
+  return { reply, actions };
 }
 
 export class Entity {

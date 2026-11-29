@@ -53,6 +53,11 @@ Pour brancher une vraie IA : ⚙ → préréglage **Mistral AI** (bouton), puis 
 
 Sans clé (hors endpoint local), le jeu passe directement en mode local hors-ligne.
 
+### Dépannage : fond noir, rien ne s'affiche en 3D
+- L'exe force le rendu logiciel (SwiftShader) : `disable-gpu` + `enable-unsafe-swiftshader` dans `main.cjs`, donc la 3D marche même sans carte graphique / en VM. Sur un PC avec bon GPU, tu peux retirer ces deux lignes pour de meilleures perfs.
+- Toute erreur JS s'affiche désormais en bandeau rouge en haut de la fenêtre (pas besoin de F12).
+- Si WebGL est vraiment indisponible : bandeau « WebGL indisponible », le chat et les créations restent actifs (mode local).
+
 ### Dépannage : l'entité est silencieuse ou ne crée rien
 - Le chat affiche désormais l'erreur exacte (`⚠ Appel à l'IA impossible : …`) : 401/403 = clé invalide, 429 = quota dépassé, délai 30 s = réseau bloqué.
 - Vérifie ⚙ : case « Utiliser une vraie IA » cochée, préréglage Mistral, clé copiée en entier (sans espaces).
