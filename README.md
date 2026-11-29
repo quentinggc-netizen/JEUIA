@@ -1,0 +1,66 @@
+# L'Entretien — prototype 3D
+
+Un void infini, une entité lumineuse qui te parle, et un monde que tu fais exister en discutant avec elle. L'entité peut être branchée sur une **vraie IA** (LLM), ou fonctionner hors-ligne avec un moteur local à règles.
+
+## Lancer
+
+Aucune installation nécessaire (Three.js est vendored dans `lib/`, aucun CDN requis) :
+
+```
+cd lentretien
+python3 -m http.server 8000
+```
+
+Puis ouvrir [http://localhost:8000](http://localhost:8000) — ou `npm start`.
+
+## Contrôles
+
+- Clic / « ENTRER DANS LE VOID » : capturer la souris
+- Souris : regarder · WASD : voler · Espace / Maj : monter / descendre
+- Entrée ou T : parler à l'entité · Échap : relâcher la souris
+- ⚙ (haut droite) : configurer l'IA
+
+## Exemples de phrases
+
+« crée une forêt » · « fais nuit » · « ajoute de la pluie » · « crée une ville » · « la lune et les étoiles » · « un feu de camp » · « efface tout »
+
+## L'entité (vraie IA)
+
+Par défaut, le jeu fonctionne **hors-ligne** : une entité locale (parser de commandes en français/anglais) interprète tes phrases et produit des actions.
+
+Pour brancher une vraie IA : ⚙ → cocher « Utiliser une vraie IA », renseigner endpoint + modèle + clé API (endpoint au format OpenAI-compatible). La clé reste dans le navigateur (localStorage) et n'est envoyée qu'à l'endpoint choisi.
+
+Ollama en local : endpoint `http://localhost:11434/v1/chat/completions`, modèle ex. `llama3.2`. Lancer Ollama avec `OLLAMA_ORIGINS=* ollama serve` pour autoriser les requêtes du navigateur.
+
+L'IA reçoit un prompt système qui la contraint à répondre **uniquement en JSON** :
+
+```json
+{ "reply": "réponse en français", "actions": [{ "type": "spawn", "object": "tree", "count": 10, "radius": 20 }] }
+```
+
+Le moteur 3D applique ensuite les actions (`spawn`, `sky`, `weather`, `fog`, `clear`) : le moteur reste la **source de vérité** de l'état du monde, l'IA ne fait que proposer des deltas structurés.
+
+## Architecture
+
+- `index.html` / `style.css` — page + UI de chat
+- `src/main.js` — rendu, contrôles (vol libre), chat, panneau de config
+- `src/world.js` — scène 3D (void, grille, étoiles, orbe-entité), constructeurs d'objets procéduraux, application des actions
+- `src/entity.js` — client LLM (endpoint OpenAI-compatible) avec bascule automatique vers le mode local en cas d'échec
+- `src/fallback.js` — entité locale hors-ligne (JS pur, sans dépendance, testée dans `test/`)
+- `lib/` — Three.js vendored
+
+## Tests
+
+```
+npm test                          # tests du parser local
+node --check src/main.js          # vérif syntaxe des modules
+```
+
+## Pistes d'évolution
+
+- Mémoire de conversation renvoyée à l'IA (contexte long, personnalité qui évolue)
+- Sauvegarde / export du monde en JSON, rechargement d'une partie
+- Multijoueur : plusieurs joueurs, même entité, même monde partagé
+- Terrain et biomes procéduraux plus riches
+- Voix de l'entité (TTS) et ambiances sonores
+- Objectifs ou quêtes proposés par l'entité elle-même

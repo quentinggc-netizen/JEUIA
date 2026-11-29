@@ -1,0 +1,11 @@
+{
+  "name": "l-entretien",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prototype 3D — un void, une entité IA qui parle, et un monde que l'on crée en discutant avec elle.",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node test/fallback.test.mjs"
+  }
+}

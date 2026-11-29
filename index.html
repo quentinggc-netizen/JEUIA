@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L'Entretien — prototype 3D</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="overlay">
+  <div class="panel">
+    <h1>L'ENTRETIEN</h1>
+    <p>Un void infini. Une seule entité consciente, qui te parle.<br>Dis-lui ce que tu veux voir exister — elle créera le monde autour de toi.</p>
+    <p class="examples">« crée une forêt » · « fais nuit » · « ajoute de la pluie » · « la lune et les étoiles » · « un feu de camp » · « efface tout »</p>
+    <p class="hint">Clic : capturer la souris · WASD : voler · Espace / Maj : monter / descendre<br>Entrée : parler à l'entité · Échap : quitter · ⚙ : configurer l'IA</p>
+    <button id="enter">ENTRER DANS LE VOID</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="title">L'ENTRETIEN <span>— prototype 3D</span></div>
+  <button id="configBtn" title="Configurer l'entité (IA)">⚙</button>
+</div>
+
+<div id="chat">
+  <div id="messages"></div>
+  <div id="inputRow">
+    <span id="prompt">›</span>
+    <input id="input" type="text" autocomplete="off" placeholder="Parle à l'entité… (ex : « crée une forêt », « fais nuit »)">
+  </div>
+</div>
+
+<div id="config" class="hidden">
+  <h2>ENTITÉ (IA)</h2>
+  <label style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="useLLM"> Utiliser une vraie IA (LLM)</label>
+  <label>Endpoint (OpenAI-compatible)<input id="endpoint" type="text" spellcheck="false"></label>
+  <label>Modèle<input id="model" type="text" spellcheck="false"></label>
+  <label>Clé API<input id="apiKey" type="password" placeholder="reste dans ton navigateur uniquement"></label>
+  <p class="hint">Sans clé : entité locale hors-ligne (le jeu marche quand même).<br>Ollama local : <code>http://localhost:11434/v1/chat/completions</code> (lancer avec <code>OLLAMA_ORIGINS=* ollama serve</code>).</p>
+  <button id="saveConfig">Enregistrer</button>
+  <button id="closeConfig">Fermer</button>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

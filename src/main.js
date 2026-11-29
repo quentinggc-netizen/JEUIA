@@ -1,0 +1,166 @@
+import * as THREE from 'three';
+import { World } from './world.js';
+import { Entity } from './entity.js';
+
+const canvas = document.getElementById('scene');
+const overlay = document.getElementById('overlay');
+const enterBtn = document.getElementById('enter');
+const messagesEl = document.getElementById('messages');
+const input = document.getElementById('input');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2000);
+camera.position.set(0, 2, 10);
+camera.rotation.order = 'YXZ';
+
+const world = new World(scene);
+
+let yaw = 0;
+let pitch = 0;
+let locked = false;
+
+enterBtn.addEventListener('click', () => canvas.requestPointerLock());
+canvas.addEventListener('click', () => {
+  if (!locked) canvas.requestPointerLock();
+});
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === canvas;
+  overlay.classList.toggle('hidden', locked);
+});
+document.addEventListener('mousemove', (e) => {
+  if (!locked) return;
+  yaw -= e.movementX * 0.0022;
+  pitch = Math.max(-1.5, Math.min(1.5, pitch - e.movementY * 0.0022));
+  camera.rotation.set(pitch, yaw, 0);
+});
+
+const keys = {};
+const chatActive = () => document.activeElement === input;
+
+window.addEventListener('keydown', (e) => {
+  if (chatActive()) {
+    if (e.key === 'Enter') sendMessage();
+    else if (e.key === 'Escape') input.blur();
+    return;
+  }
+  if (e.key === 'Enter' || e.code === 'KeyT') {
+    e.preventDefault();
+    input.focus();
+    return;
+  }
+  keys[e.code] = true;
+});
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+});
+
+const DEFAULT_CONFIG = {
+  useLLM: false,
+  endpoint: 'https://api.openai.com/v1/chat/completions',
+  model: 'gpt-4o-mini',
+  apiKey: '',
+};
+let config = { ...DEFAULT_CONFIG };
+try {
+  config = { ...DEFAULT_CONFIG, ...JSON.parse(localStorage.getItem('entretien.config') || '{}') };
+} catch {
+  config = { ...DEFAULT_CONFIG };
+}
+const entity = new Entity(config);
+
+function addMessage(who, text) {
+  const div = document.createElement('div');
+  div.className = `msg ${who}`;
+  const label = document.createElement('span');
+  label.className = 'who';
+  label.textContent = who === 'moi' ? 'toi' : '◈ entité';
+  const body = document.createElement('span');
+  body.textContent = text;
+  div.append(label, body);
+  messagesEl.appendChild(div);
+  while (messagesEl.children.length > 40) messagesEl.firstChild.remove();
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return body;
+}
+
+let busy = false;
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text || busy) return;
+  input.value = '';
+  busy = true;
+  addMessage('moi', text);
+  const pending = addMessage('entite', '…');
+  world.pulse();
+  const res = await entity.send(text);
+  pending.textContent = res.reply;
+  world.applyActions(res.actions, camera.position);
+  if (res.actions && res.actions.length) world.pulse();
+  busy = false;
+  input.blur();
+}
+
+const configPanel = document.getElementById('config');
+document.getElementById('configBtn').addEventListener('click', () => {
+  document.getElementById('useLLM').checked = !!config.useLLM;
+  document.getElementById('endpoint').value = config.endpoint;
+  document.getElementById('model').value = config.model;
+  document.getElementById('apiKey').value = config.apiKey;
+  configPanel.classList.toggle('hidden');
+});
+document.getElementById('closeConfig').addEventListener('click', () => configPanel.classList.add('hidden'));
+document.getElementById('saveConfig').addEventListener('click', () => {
+  config = {
+    useLLM: document.getElementById('useLLM').checked,
+    endpoint: document.getElementById('endpoint').value.trim(),
+    model: document.getElementById('model').value.trim(),
+    apiKey: document.getElementById('apiKey').value.trim(),
+  };
+  entity.config = config;
+  localStorage.setItem('entretien.config', JSON.stringify(config));
+  configPanel.classList.add('hidden');
+  addMessage('entite', config.useLLM ? "Configuration enregistrée. Je répondrai via l'IA configurée." : 'Mode local activé : je réponds hors-ligne.');
+});
+
+const clock = new THREE.Clock();
+const vel = new THREE.Vector3();
+const tmpF = new THREE.Vector3();
+const tmpR = new THREE.Vector3();
+const wish = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (locked && !chatActive()) {
+    camera.updateMatrixWorld();
+    camera.getWorldDirection(tmpF);
+    tmpR.crossVectors(tmpF, UP).normalize();
+    wish.set(0, 0, 0);
+    if (keys['KeyW'] || keys['ArrowUp']) wish.add(tmpF);
+    if (keys['KeyS'] || keys['ArrowDown']) wish.sub(tmpF);
+    if (keys['KeyA'] || keys['ArrowLeft']) wish.sub(tmpR);
+    if (keys['KeyD'] || keys['ArrowRight']) wish.add(tmpR);
+    if (keys['Space']) wish.y += 1;
+    if (keys['ShiftLeft'] || keys['ShiftRight'] || keys['ControlLeft']) wish.y -= 1;
+    if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(14);
+    vel.lerp(wish, 1 - Math.exp(-8 * dt));
+    camera.position.addScaledVector(vel, dt);
+  }
+  world.update(dt);
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+addMessage('entite', "Je suis là. Le void est vide — dis-moi ce que tu veux y faire naître.");
