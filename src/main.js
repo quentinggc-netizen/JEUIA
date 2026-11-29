@@ -3,7 +3,7 @@ import { World } from './world.js';
 import { Entity } from './entity.js';
 import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.js';
 
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -13,6 +13,19 @@ const input = document.getElementById('input');
 const micBtn = document.getElementById('micBtn');
 const micInfo = document.getElementById('micInfo');
 const errbar = document.getElementById('errbar');
+const softGlBox = document.getElementById('softGl');
+
+if (softGlBox) {
+  window.lentretien?.getSoftGl?.().then((v) => {
+    softGlBox.checked = !!v;
+  }).catch(() => {});
+  softGlBox.addEventListener('change', async () => {
+    const ok = await window.lentretien?.setSoftGl?.(softGlBox.checked);
+    addMessage('entite', ok
+      ? (softGlBox.checked ? "Rendu logiciel (SwiftShader) activé — ferme et relance l'exe pour appliquer." : "Rendu GPU activé — ferme et relance l'exe pour appliquer.")
+      : "Préférence non enregistrée (fonctionne uniquement dans l'exe). Astuce : lance `LEntretien.exe --disable-gpu`.");
+  });
+}
 
 function showError(msg) {
   if (!errbar) return;
@@ -245,9 +258,11 @@ const tmpR = new THREE.Vector3();
 const wish = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
+let frameCount = 0;
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  frameCount++;
   if (locked && !chatActive()) {
     camera.updateMatrixWorld();
     camera.getWorldDirection(tmpF);
@@ -264,7 +279,27 @@ function animate() {
     camera.position.addScaledVector(vel, dt);
   }
   world.update(dt);
-  if (glOK) renderer.render(scene, camera);
+  if (glOK) {
+    renderer.render(scene, camera);
+    if (frameCount === 90) {
+      try {
+        const gl = renderer.getContext();
+        const px = new Uint8Array(4);
+        gl.readPixels(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        if (px[0] + px[1] + px[2] < 40) {
+          errbar.textContent = '⚠ Rendu 3D noir détecté — CLIQUE ICI pour activer le rendu logiciel, puis relance l\'exe';
+          errbar.classList.remove('hidden');
+          errbar.style.cursor = 'pointer';
+          errbar.onclick = async () => {
+            const ok = await window.lentretien?.setSoftGl?.(true);
+            errbar.textContent = ok
+              ? '⚠ Rendu logiciel enregistré — ferme et relance L\'Entretien.exe'
+              : '⚠ Hors exe : lance `LEntretien.exe --disable-gpu` depuis un terminal';
+          };
+        }
+      } catch {}
+    }
+  }
 }
 animate();
 

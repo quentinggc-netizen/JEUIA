@@ -54,7 +54,7 @@ Pour brancher une vraie IA : ⚙ → préréglage **Mistral AI** (bouton), puis 
 Sans clé (hors endpoint local), le jeu passe directement en mode local hors-ligne.
 
 ### Dépannage : fond noir, rien ne s'affiche en 3D
-- L'exe utilise ta **carte graphique** normalement ; `enable-unsafe-swiftshader` dans `main.cjs` n'est qu'un **secours** (rendu logiciel) si aucun GPU n'est disponible. Pour forcer le rendu logiciel : ajouter `app.commandLine.appendSwitch('disable-gpu')` dans `main.cjs`.
+- L'exe utilise ta **carte graphique** quand elle est réellement utilisable. Si l'écran 3D reste noir (VM, pilote bloqué, etc.) : le jeu le **détecte automatiquement** (bandeau cliquable en haut) ou coche **« Rendu logiciel »** dans ⚙, puis relance l'exe. Raccourci manuel : lancer `LEntretien.exe --disable-gpu` depuis un terminal. Le choix est persisté (`soft-gl.json` dans le dossier userData de l'exe).
 - Toute erreur JS s'affiche désormais en bandeau rouge en haut de la fenêtre (pas besoin de F12).
 - Si WebGL est vraiment indisponible : bandeau « WebGL indisponible », le chat et les créations restent actifs (mode local).
 

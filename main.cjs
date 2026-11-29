@@ -1,9 +1,29 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+
+function softGlRequested() {
+  try {
+    const f = path.join(app.getPath('userData'), 'soft-gl.json');
+    return JSON.parse(fs.readFileSync(f, 'utf8')).soft === true;
+  } catch {
+    return false;
+  }
+}
+if (softGlRequested()) app.commandLine.appendSwitch('disable-gpu');
+
+ipcMain.handle('lentretien:get-soft-gl', () => softGlRequested());
+ipcMain.handle('lentretien:set-soft-gl', (e, v) => {
+  try {
+    fs.writeFileSync(path.join(app.getPath('userData'), 'soft-gl.json'), JSON.stringify({ soft: !!v }));
+    return true;
+  } catch {
+    return false;
+  }
+});
 
 const ROOT = __dirname;
 
@@ -56,6 +76,7 @@ function createWindow(port) {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      preload: path.join(__dirname, 'preload.js'),
     },
   });
   win.loadURL(`http://127.0.0.1:${port}/`);
