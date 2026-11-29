@@ -38,6 +38,14 @@ Puis ouvrir [http://localhost:8000](http://localhost:8000). Avec Electron : `npm
 - **Mémoire** : à chaque message, l'entité reçoit l'**état actuel du monde** (`world.describeState()` : ciel, météo, chaque objet posé avec ses coordonnées) + les 8 derniers échanges. Elle ne recrée pas ce qui existe déjà.
 - **Création stricte** : le prompt système impose de ne créer/modifier/effacer **que** ce qui est demandé explicitement ; sinon `actions` est vide.
 
+## Vrais modèles 3D — GLB embarqués (v0.4.0)
+Le jeu embarque **20 vrais modèles 3D** (CC0, dossier `models/`, chargés via GLTFLoader) : maison, canard, renard, cheval, flamant, perroquet, camion, voiture, vélo, chaise, casque, vaisseau spatial, ville miniature (Tokyo), soldat, personnage, vase, sculpture, robot 3D, boombox, fleur 3D. Ils sont **normalisés automatiquement** (taille cible par modèle, base au sol, centrée) et ont des **ombres** (shadow map + plan au sol).
+
+- L'IA reçoit la **liste des modèles chargés** dans son contexte et pose via l'action `"model"` (ou `spawn` avec le nom/mot-clé) : « crée un canard », « mets un vaisseau au loin », « une voiture rouge près de moi ».
+- Sans modèle correspondant, `spawn` retombe sur les objets procéduraux, et `build` permet toujours les compositions libres.
+- Pour ajouter tes propres modèles : dépose des `.glb` dans `models/` et ajoute une entrée dans `models/manifest.json` (`{name, file, size (m), keywords[]}`).
+- Sources utilisées (CC0) : three.js examples models, KhronosGroup glTF-Sample-Assets.
+
 ## Modèles 3D riches (v0.3.2)
 - 9 nouveaux modèles composés : **château, moulin (ailes animées), phare lumineux, fontaine, bateau, lampadaires, robot, fusée, banc** — en plus des 18 existants. Essaie : « crée un château », « un robot près de moi », « des lampadaires rouges ».
 - L'IA peut préciser **couleur** (`color: "#rrggbb"`), **taille** (`scale`) et **position exacte** (`at: {"x","z"}` relatifs au joueur) : « une maison bleue à 3 m devant moi ».

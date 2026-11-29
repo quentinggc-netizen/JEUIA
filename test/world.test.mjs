@@ -39,4 +39,18 @@ w.applyActions([{ type: 'clear' }]);
 assert.equal(w.dynamics.size, 0);
 assert.match(w.describeState(), /aucun objet/);
 
+const g = new THREE.Group();
+g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
+w.modelLibrary.set('duck', { wrap: g, keywords: ['duck', 'canard'], label: 'duck' });
+assert.equal(w.matchModel('canard'), 'duck');
+assert.equal(w.matchModel('house'), null);
+w.applyActions([{ type: 'model', name: 'canard', count: 1, at: { x: 1, z: 1 } }], { x: 0, z: 0 });
+const mdl = [...w.dynamics].find((e) => e.kind === 'model:duck');
+assert.ok(mdl, 'model action doit spawner le modèle');
+assert.ok(Math.abs(mdl.obj.position.x - 1) < 0.01);
+w.applyActions([{ type: 'spawn', object: 'duck', count: 1 }], { x: 0, z: 0 });
+assert.ok([...w.dynamics].filter((e) => e.kind === 'model:duck').length === 2, 'spawn doit retomber sur le modèle GLB');
+assert.ok(w.modelList().includes('duck'));
+w.applyActions([{ type: 'clear' }]);
+
 console.log('world tests OK');

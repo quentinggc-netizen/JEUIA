@@ -1,0 +1,193 @@
+[
+  {
+    "name": "house",
+    "file": "models/house.glb",
+    "size": 5,
+    "keywords": [
+      "maison",
+      "house",
+      "cabane",
+      "chalet",
+      "hut"
+    ]
+  },
+  {
+    "name": "flower3d",
+    "file": "models/flower3d.glb",
+    "size": 0.8,
+    "keywords": [
+      "fleur3d"
+    ]
+  },
+  {
+    "name": "flamingo",
+    "file": "models/flamingo.glb",
+    "size": 1.5,
+    "keywords": [
+      "flamant",
+      "flamingo"
+    ]
+  },
+  {
+    "name": "parrot",
+    "file": "models/parrot.glb",
+    "size": 0.6,
+    "keywords": [
+      "perroquet",
+      "parrot",
+      "oiseau3d"
+    ]
+  },
+  {
+    "name": "horse",
+    "file": "models/horse.glb",
+    "size": 2.2,
+    "keywords": [
+      "cheval",
+      "horse"
+    ]
+  },
+  {
+    "name": "robot3d",
+    "file": "models/robot3d.glb",
+    "size": 2,
+    "keywords": [
+      "robot3d"
+    ]
+  },
+  {
+    "name": "soldier",
+    "file": "models/soldier.glb",
+    "size": 2,
+    "keywords": [
+      "soldat",
+      "soldier",
+      "personnage"
+    ]
+  },
+  {
+    "name": "bike",
+    "file": "models/bike.glb",
+    "size": 1.8,
+    "keywords": [
+      "velo",
+      "vélo",
+      "bike",
+      "bicyclette"
+    ]
+  },
+  {
+    "name": "chair",
+    "file": "models/chair.glb",
+    "size": 1.2,
+    "keywords": [
+      "chaise",
+      "chair",
+      "fauteuil"
+    ]
+  },
+  {
+    "name": "boombox",
+    "file": "models/boombox.glb",
+    "size": 0.5,
+    "keywords": [
+      "boombox",
+      "radio",
+      "enceinte"
+    ]
+  },
+  {
+    "name": "city",
+    "file": "models/city.glb",
+    "size": 40,
+    "keywords": [
+      "ville3d",
+      "tokyo"
+    ]
+  },
+  {
+    "name": "spaceship",
+    "file": "models/spaceship.glb",
+    "size": 4,
+    "keywords": [
+      "vaisseau",
+      "spaceship",
+      "fusée3d"
+    ]
+  },
+  {
+    "name": "duck",
+    "file": "models/duck.glb",
+    "size": 0.5,
+    "keywords": [
+      "canard",
+      "duck"
+    ]
+  },
+  {
+    "name": "fox",
+    "file": "models/fox.glb",
+    "size": 0.8,
+    "keywords": [
+      "renard",
+      "fox"
+    ]
+  },
+  {
+    "name": "man",
+    "file": "models/man.glb",
+    "size": 2,
+    "keywords": [
+      "homme",
+      "man",
+      "pion"
+    ]
+  },
+  {
+    "name": "truck",
+    "file": "models/truck.glb",
+    "size": 4,
+    "keywords": [
+      "camion",
+      "truck"
+    ]
+  },
+  {
+    "name": "car",
+    "file": "models/car.glb",
+    "size": 2,
+    "keywords": [
+      "voiture",
+      "car",
+      "toycar"
+    ]
+  },
+  {
+    "name": "helmet",
+    "file": "models/helmet.glb",
+    "size": 1,
+    "keywords": [
+      "casque",
+      "helmet"
+    ]
+  },
+  {
+    "name": "suzanne",
+    "file": "models/suzanne.glb",
+    "size": 1,
+    "keywords": [
+      "suzanne",
+      "singe",
+      "sculpture"
+    ]
+  },
+  {
+    "name": "vase",
+    "file": "models/vase.glb",
+    "size": 0.6,
+    "keywords": [
+      "vase",
+      "fleurs vase"
+    ]
+  }
+]

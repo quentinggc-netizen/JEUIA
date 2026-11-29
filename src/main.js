@@ -5,7 +5,7 @@ import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.
 import { speak, stopSpeaking, voiceAvailable, listVoices } from './voice.js';
 import { MusicBox } from './music.js';
 
-const VERSION = '0.3.2';
+const VERSION = '0.4.0';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -44,6 +44,8 @@ try {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   glOK = true;
 } catch (err) {
   showError('WebGL indisponible : ' + (err?.message || err) + ' — la 3D est désactivée, le chat reste utilisable.');
@@ -55,6 +57,13 @@ camera.position.set(0, 2, 10);
 camera.rotation.order = 'YXZ';
 
 const world = new World(scene);
+
+let modelManifest = [];
+try {
+  const r = await fetch('models/manifest.json');
+  modelManifest = await r.json();
+} catch {}
+await world.loadModels(modelManifest);
 
 let yaw = 0;
 let pitch = 0;
@@ -172,7 +181,9 @@ async function sendMessage() {
   const pending = addMessage('entite', '…');
   world.pulse();
   try {
-    const res = await entity.send(text, world.describeState());
+    const state = world.describeState() +
+      (world.modelLibrary.size ? '\nMODÈLES 3D CHARGÉS (action "model" ou spawn avec ce nom/mot-clé) : ' + world.modelList() : '');
+    const res = await entity.send(text, state);
     pending.textContent = res.reply;
     if (voiceOn) speak(res.reply);
     world.applyActions(res.actions, camera.position);

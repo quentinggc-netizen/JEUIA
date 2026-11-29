@@ -19,6 +19,8 @@ const SYSTEM_PROMPT = [
   '{ "type": "weather", "kind": "rain" | "snow" | "clear" }',
   '{ "type": "fog", "density": <nombre entre 0 et 0.15> }',
   '{ "type": "clear" } pour tout effacer et revenir au void',
+  '{ "type": "model", "name": "<nom de modèle 3D chargé>", "count": <n>, "radius": <m>, "color"?, "scale"?, "at"? } pour poser un vrai modèle 3D (GLB) chargé dans le jeu',
+  'La liste des modèles chargés avec leurs mots-clés est dans le message système « ÉTAT DU MONDE ». Préfère "model" quand un modèle existe, "spawn" pour les objets procéduraux, "build" pour une composition libre.',
   "Si le joueur discute sans demander de création, réponds avec un reply et une liste actions vide.",
   "Un seul objet JSON, toujours valide, jamais de markdown.",
   "RÈGLES STRICTES :",

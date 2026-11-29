@@ -1,6 +1,6 @@
 {
   "name": "l-entretien",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "main": "main.cjs",
@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "serve": "python3 -m http.server 8000",
-    "test": "node test/fallback.test.mjs && node test/entity.test.mjs && node test/mic.test.mjs && node test/media.test.mjs && node --import ./test/register-three.mjs test/world.test.mjs",
+    "test": "node test/fallback.test.mjs && node test/entity.test.mjs && node test/mic.test.mjs && node test/media.test.mjs && node test/models.test.mjs && node --import ./test/register-three.mjs test/world.test.mjs",
     "dist:win": "electron-packager . LEntretien --platform=win32 --arch=x64 --out=dist --overwrite --prune"
   },
   "devDependencies": {

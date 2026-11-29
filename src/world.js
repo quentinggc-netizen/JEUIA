@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
+import { clone as skeletonClone } from '../lib/jsm/utils/SkeletonUtils.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -464,6 +466,7 @@ export class World {
     this.weather = null;
     this.time = 0;
     this.pulseAmount = 0;
+    this.modelLibrary = new Map();
     this._env();
     this._orb();
     this.setSky('night');
@@ -476,10 +479,21 @@ export class World {
     scene.add(this.hemi);
     this.sunLight = new THREE.DirectionalLight(0xffffff, 0);
     this.sunLight.position.set(50, 80, -40);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(2048, 2048);
+    Object.assign(this.sunLight.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 400 });
     scene.add(this.sunLight);
     this.moonLight = new THREE.DirectionalLight(0x9fb4ff, 0);
     this.moonLight.position.set(-60, 50, -70);
+    this.moonLight.castShadow = true;
+    this.moonLight.shadow.mapSize.set(1024, 1024);
+    Object.assign(this.moonLight.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 400 });
     scene.add(this.moonLight);
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.ShadowMaterial({ opacity: 0.35 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
 
     const starN = 2500;
     const pos = new Float32Array(starN * 3);
@@ -577,7 +591,63 @@ export class World {
     this.scene.fog.density = Math.min(Math.max(Number(d) || 0, 0), 0.2);
   }
 
+  async loadModels(manifest) {
+    const loader = new GLTFLoader();
+    await Promise.all((manifest || []).map(async (entry) => {
+      try {
+        const gltf = await loader.loadAsync(entry.file);
+        const scene = gltf.scene;
+        const box = new THREE.Box3().setFromObject(scene);
+        const size = box.getSize(new THREE.Vector3());
+        const s = (entry.size || 3) / Math.max(size.x, size.y, size.z, 0.001);
+        scene.scale.setScalar(s);
+        const wrap = new THREE.Group();
+        wrap.add(scene);
+        const box2 = new THREE.Box3().setFromObject(wrap);
+        const c = box2.getCenter(new THREE.Vector3());
+        wrap.position.set(-c.x, -box2.min.y, -c.z);
+        this.modelLibrary.set(entry.name, { wrap, keywords: entry.keywords || [], label: entry.name });
+      } catch (err) {
+        console.warn('échec chargement modèle', entry.name, err?.message || err);
+      }
+    }));
+  }
+
+  modelList() {
+    return [...this.modelLibrary.values()].map((m) => `${m.label} [${m.keywords.join(', ')}]`).join('; ');
+  }
+
+  matchModel(query) {
+    const q = String(query || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if (!q) return null;
+    for (const [name, m] of this.modelLibrary) {
+      if (name === q) return name;
+    }
+    for (const [name, m] of this.modelLibrary) {
+      if (m.keywords.some((k) => q.includes(k))) return name;
+    }
+    return null;
+  }
+
+  spawnModel(name, count = 1, radius = 15, origin, opts = {}) {
+    const libName = this.matchModel(name);
+    if (!libName) return false;
+    const entry = this.modelLibrary.get(libName);
+    for (let i = 0; i < count; i++) {
+      const obj = skeletonClone(entry.wrap);
+      this._place(obj, 'model:' + libName, origin, radius, opts);
+    }
+    return true;
+  }
+
   spawn(object, count = 1, radius = 15, origin, opts = {}) {
+    if (this.modelLibrary.size) {
+      const m = this.matchModel(object);
+      if (m) {
+        this.spawnModel(m, count, radius, origin, opts);
+        return;
+      }
+    }
     const builder = BUILDERS[object];
     if (!builder) return;
     for (let i = 0; i < count; i++) this._place(builder(), object, origin, radius, opts);
@@ -603,6 +673,12 @@ export class World {
     const s = typeof opts.scale === 'number' ? Math.min(Math.max(opts.scale, 0.2), 5) : rand(0.8, 1.4);
     obj.scale.multiplyScalar(s);
     if (opts.color) tint(obj, opts.color);
+    obj.traverse((m) => {
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
     obj.updateMatrixWorld(true);
     if (!FLOATING.has(kind)) {
       const box = new THREE.Box3().setFromObject(obj);
@@ -700,6 +776,14 @@ export class World {
           if (typeof a.scale === 'number') opts.scale = a.scale;
           if (a.at && typeof a.at === 'object') opts.at = { x: Number(a.at.x) || 0, z: Number(a.at.z) || 0 };
           this.spawn(String(a.object || ''), Math.min(Math.max(a.count | 0, 1), 40) || 1, Number(a.radius) || 15, origin, opts);
+          break;
+        }
+        case 'model': {
+          const opts = {};
+          if (typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color)) opts.color = a.color;
+          if (typeof a.scale === 'number') opts.scale = a.scale;
+          if (a.at && typeof a.at === 'object') opts.at = { x: Number(a.at.x) || 0, z: Number(a.at.z) || 0 };
+          this.spawnModel(String(a.name || a.object || ''), Math.min(Math.max(a.count | 0, 1), 20) || 1, Number(a.radius) || 15, origin, opts);
           break;
         }
         case 'build': {
