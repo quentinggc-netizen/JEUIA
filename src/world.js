@@ -671,74 +671,87 @@ export class World {
     return null;
   }
 
-  spawnModel(name, count = 1, radius = 15, origin, opts = {}) {
-    const libName = this.matchModel(name);
-    if (!libName) return false;
-    const lib = this.modelLibrary.get(libName);
+  static parseOpts(a) {
+    const opts = {};
+    if (a && typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color)) opts.color = a.color;
+    if (a && typeof a.scale === 'number') opts.scale = a.scale;
+    if (a && a.at && typeof a.at === 'object') opts.at = { x: Number(a.at.x) || 0, z: Number(a.at.z) || 0 };
+    return opts;
+  }
+
+  makeFromAction(a) {
+    const opts = World.parseOpts(a);
+    if (a.type === 'model') {
+      const libName = this.matchModel(String(a.name || a.object || ''));
+      if (!libName) return null;
+      const lib = this.modelLibrary.get(libName);
+      return { kind: 'model:' + libName, lib, opts, make: () => skeletonClone(lib.wrap) };
+    }
+    if (a.type === 'build') {
+      const parts = Array.isArray(a.parts) ? a.parts.filter((p) => p && typeof p === 'object').slice(0, 60) : [];
+      if (!parts.length) return null;
+      return { kind: 'custom', opts, make: () => compose(parts) };
+    }
+    const object = String(a.object || '');
+    if (this.modelLibrary.size) {
+      const m = this.matchModel(object);
+      if (m) {
+        const lib = this.modelLibrary.get(m);
+        return { kind: 'model:' + m, lib, opts, make: () => skeletonClone(lib.wrap) };
+      }
+    }
+    const builder = BUILDERS[object];
+    if (!builder) return null;
+    return { kind: object, opts, make: () => builder() };
+  }
+
+  _position(obj, origin, radius, opts) {
+    const ox = origin ? origin.x : 0;
+    const oz = origin ? origin.z : 0;
+    if (opts.at && typeof opts.at.x === 'number') {
+      obj.position.x = ox + opts.at.x;
+      obj.position.z = oz + (typeof opts.at.z === 'number' ? opts.at.z : 0);
+    } else {
+      const ang = rand(0, Math.PI * 2);
+      const dist = rand(radius * 0.35, radius);
+      obj.position.x = ox + Math.cos(ang) * dist;
+      obj.position.z = oz + Math.sin(ang) * dist;
+    }
+    obj.rotation.y = rand(0, Math.PI * 2);
+  }
+
+  spawn(object, count = 1, radius = 15, origin, opts = {}) {
+    const inst = this.makeFromAction({ type: 'spawn', object, ...opts });
+    if (!inst) return;
     for (let i = 0; i < count; i++) {
-      const obj = skeletonClone(lib.wrap);
-      const placed = this._place(obj, 'model:' + libName, origin, radius, opts);
-      if (lib.clips && lib.clips.length) {
-        const mixer = new THREE.AnimationMixer(obj);
-        const clip = lib.wander
-          ? lib.clips.find((c) => /walk|run|gallop|trot/i.test(c.name)) || lib.clips[0]
-          : lib.clips.find((c) => /idle|stand|breath/i.test(c.name)) || lib.clips[0];
-        mixer.clipAction(clip).play();
-        placed.mixer = mixer;
-      }
-      if (lib.wander) {
-        placed.home = obj.position.clone();
-        placed.update = (dt, e) => {
-          e.t = (e.t || 0) + dt;
-          if (e.t > 5) {
-            e.t = 0;
-            e.tx = e.home.x + rand(-7, 7);
-            e.tz = e.home.z + rand(-7, 7);
-          }
-          const dx = (e.tx ?? e.home.x) - e.obj.position.x;
-          const dz = (e.tz ?? e.home.z) - e.obj.position.z;
-          const d = Math.hypot(dx, dz);
-          if (d > 0.6) {
-            e.obj.position.x += (dx / d) * dt * 1.4;
-            e.obj.position.z += (dz / d) * dt * 1.4;
-            e.obj.rotation.y = Math.atan2(dx, dz);
-          }
-        };
-      }
+      const obj = inst.make();
+      this._position(obj, origin, radius, inst.opts);
+      this._placeAt(obj, inst.kind, inst.opts, inst.lib);
+    }
+  }
+
+  spawnModel(name, count = 1, radius = 15, origin, opts = {}) {
+    const inst = this.makeFromAction({ type: 'model', name, ...opts });
+    if (!inst) return false;
+    for (let i = 0; i < count; i++) {
+      const obj = inst.make();
+      this._position(obj, origin, radius, inst.opts);
+      this._placeAt(obj, inst.kind, inst.opts, inst.lib);
     }
     return true;
   }
 
-  spawn(object, count = 1, radius = 15, origin, opts = {}) {
-    if (this.modelLibrary.size) {
-      const m = this.matchModel(object);
-      if (m) {
-        this.spawnModel(m, count, radius, origin, opts);
-        return;
-      }
-    }
-    const builder = BUILDERS[object];
-    if (!builder) return;
-    for (let i = 0; i < count; i++) this._place(builder(), object, origin, radius, opts);
-  }
-
   spawnParts(parts, count = 1, radius = 15, origin, opts = {}) {
-    for (let i = 0; i < count; i++) this._place(compose(parts), 'custom', origin, radius, opts);
+    const inst = this.makeFromAction({ type: 'build', parts, ...opts });
+    if (!inst) return;
+    for (let i = 0; i < count; i++) {
+      const obj = inst.make();
+      this._position(obj, origin, radius, inst.opts);
+      this._placeAt(obj, inst.kind, inst.opts, inst.lib);
+    }
   }
 
-  _place(obj, kind, origin, radius, opts) {
-    const ox = origin ? origin.x : 0;
-    const oz = origin ? origin.z : 0;
-    if (opts.at && typeof opts.at.x === 'number') {
-      obj.position.x += ox + opts.at.x;
-      obj.position.z += oz + (typeof opts.at.z === 'number' ? opts.at.z : 0);
-    } else {
-      const ang = rand(0, Math.PI * 2);
-      const dist = rand(radius * 0.35, radius);
-      obj.position.x += ox + Math.cos(ang) * dist;
-      obj.position.z += oz + Math.sin(ang) * dist;
-    }
-    obj.rotation.y = rand(0, Math.PI * 2);
+  _placeAt(obj, kind, opts = {}, lib = null) {
     const s = typeof opts.scale === 'number' ? Math.min(Math.max(opts.scale, 0.2), 5) : rand(0.8, 1.4);
     obj.scale.multiplyScalar(s);
     if (opts.color) tint(obj, opts.color);
@@ -748,6 +761,7 @@ export class World {
         m.receiveShadow = true;
       }
     });
+    obj.position.y = 0;
     obj.updateMatrixWorld(true);
     if (!FLOATING.has(kind)) {
       const box = new THREE.Box3().setFromObject(obj);
@@ -755,6 +769,33 @@ export class World {
     }
     this.scene.add(obj);
     const entry = this._track(obj, kind);
+    if (lib && lib.clips && lib.clips.length) {
+      const mixer = new THREE.AnimationMixer(obj);
+      const clip = lib.wander
+        ? lib.clips.find((c) => /walk|run|gallop|trot/i.test(c.name)) || lib.clips[0]
+        : lib.clips.find((c) => /idle|stand|breath/i.test(c.name)) || lib.clips[0];
+      mixer.clipAction(clip).play();
+      entry.mixer = mixer;
+    }
+    if (lib && lib.wander) {
+      entry.home = obj.position.clone();
+      entry.update = (dt, e) => {
+        e.t = (e.t || 0) + dt;
+        if (e.t > 5) {
+          e.t = 0;
+          e.tx = e.home.x + rand(-7, 7);
+          e.tz = e.home.z + rand(-7, 7);
+        }
+        const dx = (e.tx ?? e.home.x) - e.obj.position.x;
+        const dz = (e.tz ?? e.home.z) - e.obj.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.6) {
+          e.obj.position.x += (dx / d) * dt * 1.4;
+          e.obj.position.z += (dz / d) * dt * 1.4;
+          e.obj.rotation.y = Math.atan2(dx, dz);
+        }
+      };
+    }
     if (this.dynamics.size > 300) {
       const oldest = this.dynamics.values().next().value;
       this.scene.remove(oldest.obj);
@@ -940,22 +981,12 @@ export class World {
     for (const a of actions || []) {
       if (!a || typeof a !== 'object') continue;
       switch (a.type) {
-        case 'spawn': {
-          const opts = {};
-          if (typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color)) opts.color = a.color;
-          if (typeof a.scale === 'number') opts.scale = a.scale;
-          if (a.at && typeof a.at === 'object') opts.at = { x: Number(a.at.x) || 0, z: Number(a.at.z) || 0 };
-          this.spawn(String(a.object || ''), Math.min(Math.max(a.count | 0, 1), 40) || 1, Number(a.radius) || 15, origin, opts);
+        case 'spawn':
+          this.spawn(String(a.object || ''), Math.min(Math.max(a.count | 0, 1), 40) || 1, Number(a.radius) || 15, origin, World.parseOpts(a));
           break;
-        }
-        case 'model': {
-          const opts = {};
-          if (typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color)) opts.color = a.color;
-          if (typeof a.scale === 'number') opts.scale = a.scale;
-          if (a.at && typeof a.at === 'object') opts.at = { x: Number(a.at.x) || 0, z: Number(a.at.z) || 0 };
-          this.spawnModel(String(a.name || a.object || ''), Math.min(Math.max(a.count | 0, 1), 20) || 1, Number(a.radius) || 15, origin, opts);
+        case 'model':
+          this.spawnModel(String(a.name || a.object || ''), Math.min(Math.max(a.count | 0, 1), 20) || 1, Number(a.radius) || 15, origin, World.parseOpts(a));
           break;
-        }
         case 'path': {
           const f = a.from && typeof a.from === 'object' ? a.from : { x: -6, z: 0 };
           const t = a.to && typeof a.to === 'object' ? a.to : { x: 6, z: 0 };
@@ -978,18 +1009,14 @@ export class World {
             seg.rotation.y = Math.atan2(dx, dz);
             g.add(seg);
           }
-          this._place(g, 'path', origin, 0, {});
+          g.position.x = origin ? origin.x : 0;
+          g.position.z = origin ? origin.z : 0;
+          this._placeAt(g, 'path', {});
           break;
         }
         case 'build': {
           const parts = Array.isArray(a.parts) ? a.parts.filter((p) => p && typeof p === 'object').slice(0, 60) : [];
-          if (parts.length) {
-            const opts = {};
-            if (typeof a.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.color)) opts.color = a.color;
-            if (typeof a.scale === 'number') opts.scale = a.scale;
-            if (a.at && typeof a.at === 'object') opts.at = { x: Number(a.at.x) || 0, z: Number(a.at.z) || 0 };
-            this.spawnParts(parts, Math.min(Math.max(a.count | 0, 1), 10) || 1, Number(a.radius) || 10, origin, opts);
-          }
+          if (parts.length) this.spawnParts(parts, Math.min(Math.max(a.count | 0, 1), 10) || 1, Number(a.radius) || 10, origin, World.parseOpts(a));
           break;
         }
         case 'sky':

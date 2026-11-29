@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { World } from '../src/world.js';
+import { Placement } from '../src/placement.js';
 
 const scene = new THREE.Scene();
 const w = new World(scene);
@@ -73,5 +74,29 @@ w.applyActions([{ type: 'spawn', object: 'rock', count: 1, at: { x: 10, z: 10 } 
 const rk = [...w.dynamics].find((e) => e.kind === 'rock');
 const h = w._h(10, 10);
 assert.ok(rk.obj.position.y > h - 0.01 && rk.obj.position.y < h + 4, 'un objet posé doit reposer sur le terrain (base = hauteur du relief)');
+
+w.applyActions([{ type: 'clear' }]);
+assert.equal(w.dynamics.size, 0);
+
+const pl = new Placement(scene, w);
+const inst = w.makeFromAction({ type: 'spawn', object: 'rock' });
+assert.ok(inst && typeof inst.make === 'function', 'makeFromAction doit fournir une factory');
+pl.begin(inst);
+assert.ok(pl.active, 'le fantôme doit être actif');
+const cam = new THREE.PerspectiveCamera(70, 1, 0.1, 100);
+cam.position.set(0, 10, 0);
+cam.lookAt(0, 0, -5);
+cam.updateMatrixWorld();
+pl.update(cam);
+assert.ok(pl.active.obj.position.z < 0, 'le fantôme doit suivre la visée au sol');
+pl.rotate(1);
+assert.ok(pl.yaw > 0, 'Q/E doit orienter le fantôme');
+pl.confirm();
+assert.ok([...w.dynamics].some((e) => e.kind === 'rock'), 'confirmer ajoute l’objet au monde');
+
+const inst2 = w.makeFromAction({ type: 'spawn', object: 'tree' });
+pl.begin(inst2);
+pl.cancel();
+assert.ok(![...w.dynamics].some((e) => e.kind === 'tree'), 'annuler ne place rien');
 
 console.log('world tests OK');

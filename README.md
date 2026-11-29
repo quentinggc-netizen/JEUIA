@@ -137,3 +137,11 @@ node --check src/main.js          # vérif syntaxe des modules
 - **« commencer »** (chat ou bouton **▶**) → état `world` : génération procédurale d'un **paysage médiéval naturel** : terrain vallonné à vertex colors (500×500), forêts/rochers/fleurs/herbe en `InstancedMesh` (quelques draw calls), 5 oiseaux, ciel de jour — **aucune construction humaine**. La grille du void est masquée.
 - Les objets posés ensuite épousent le relief (`_h(x,z)`).
 - Prochaines étapes prévues : constructions (maisons → village → château), PNJ habitants, puis la chaîne d'événements vers la mission.
+
+## Placement fantôme (v0.6.1)
+Quand l'entité (ou le mode local) crée un objet (`spawn`/`model`/`build`), il apparaît en **transparence (fantôme)** avec un anneau au sol :
+- **souris** = déplacer le fantôme (raycast sur le terrain)
+- **Q / E** = orienter (rotation de 15°)
+- **clic gauche ou Entrée** = valider (l'objet devient opaque et solide)
+- **X ou Retour arrière** = annuler
+- plusieurs objets sont placés à la suite (file d'attente)

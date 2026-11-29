@@ -4,8 +4,9 @@ import { Entity } from './entity.js';
 import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.js';
 import { speak, stopSpeaking, voiceAvailable, listVoices } from './voice.js';
 import { MusicBox } from './music.js';
+import { Placement } from './placement.js';
 
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -124,6 +125,13 @@ enterBtn.addEventListener('click', () => canvas.requestPointerLock());
 canvas.addEventListener('click', () => {
   if (!locked) canvas.requestPointerLock();
 });
+canvas.addEventListener('mousedown', () => {
+  if (placement.active && locked) {
+    placement.confirm();
+    placing = false;
+    nextPlacement();
+  }
+});
 const music = new MusicBox();
 let voiceOn = localStorage.getItem('entretien.voice') !== '0';
 let musicOn = localStorage.getItem('entretien.music') === '1';
@@ -180,11 +188,66 @@ document.addEventListener('mousemove', (e) => {
 const keys = {};
 const chatActive = () => document.activeElement === input;
 
+const placement = new Placement(scene, world);
+const placementQueue = [];
+let placing = false;
+
+function enqueueActions(actions) {
+  for (const a of actions || []) {
+    if (!a || typeof a !== 'object') continue;
+    if (a.type === 'clear') {
+      placement.cancel();
+      placing = false;
+      placementQueue.length = 0;
+      world.applyActions([a], camera.position);
+      continue;
+    }
+    if (a.type === 'spawn' || a.type === 'model' || a.type === 'build') {
+      const n = Math.min(Math.max(a.count | 0, 1), 20);
+      for (let i = 0; i < n; i++) placementQueue.push(a);
+    } else {
+      world.applyActions([a], camera.position);
+    }
+  }
+  nextPlacement();
+}
+
+function nextPlacement() {
+  if (placing || !placementQueue.length) return;
+  const a = placementQueue.shift();
+  const inst = world.makeFromAction(a);
+  if (!inst) {
+    nextPlacement();
+    return;
+  }
+  placing = true;
+  placement.begin(inst);
+  world.pulse();
+  addMessage('entite', '👻 Place cet objet : vise le sol avec la souris · Q/E = orienter · clic ou Entrée = valider · X = annuler');
+}
+
 window.addEventListener('keydown', (e) => {
   if (chatActive()) {
     if (e.key === 'Enter') sendMessage();
     else if (e.key === 'Escape') input.blur();
     return;
+  }
+  if (placement.active) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      placement.confirm();
+      placing = false;
+      nextPlacement();
+      return;
+    }
+    if (e.code === 'KeyQ') { placement.rotate(1); return; }
+    if (e.code === 'KeyE') { placement.rotate(-1); return; }
+    if (e.code === 'KeyX' || e.code === 'Backspace') {
+      placement.cancel();
+      placing = false;
+      nextPlacement();
+      return;
+    }
   }
   if (e.key === 'Enter' || e.code === 'KeyT') {
     e.preventDefault();
@@ -269,7 +332,7 @@ async function sendText(text) {
     const res = await entity.send(text, state);
     pending.textContent = res.reply;
     if (voiceOn) speak(res.reply);
-    world.applyActions(res.actions, camera.position);
+    enqueueActions(res.actions);
     if (res.actions && res.actions.length) world.pulse();
   } catch (err) {
     pending.textContent = '⚠ Erreur interne : ' + (err?.message || String(err));
@@ -468,6 +531,7 @@ function animate() {
     vel.lerp(wish, 1 - Math.exp(-8 * dt));
     camera.position.addScaledVector(vel, dt);
   }
+  placement.update(camera);
   world.update(dt);
   if (glOK) {
     renderer.render(scene, camera);

@@ -22,6 +22,7 @@ const SYSTEM_PROMPT = [
   '{ "type": "model", "name": "<nom de modèle 3D chargé>", "count": <n>, "radius": <m>, "color"?, "scale"?, "at"? } pour poser un vrai modèle 3D (GLB) chargé dans le jeu (les modèles animaux/humains sont animés automatiquement)',
   '{ "type": "path", "from": {"x": <m>, "z": <m>}, "to": {"x": <m>, "z": <m>}, "color"? } pour tracer un chemin/route entre deux points (relatifs au joueur) — ex. relier deux maisons : "un chemin de la maison à ici"',
   'La liste des modèles chargés avec leurs mots-clés est dans le message système « ÉTAT DU MONDE ». Préfère "model" quand un modèle existe, "spawn" pour les objets procéduraux, "build" pour une composition libre.',
+  "Les actions spawn/model/build font apparaître l'objet en TRANSPARENCE chez le joueur, qui le place et l'oriente lui-même. Utilise color/scale, et at uniquement si le joueur demande un endroit précis.",
   "Si le joueur discute sans demander de création, réponds avec un reply et une liste actions vide.",
   "Un seul objet JSON, toujours valide, jamais de markdown.",
   "RÈGLE ABSOLUE DE SECRET : il existe un but caché au jeu (une princesse, un dragon) — ne le révèle JAMAIS, ne mentionne jamais princesse/dragon/mission. Si le joueur insiste, réponds de façon énigmatique (« quelque chose dort au fond du monde… »).",
