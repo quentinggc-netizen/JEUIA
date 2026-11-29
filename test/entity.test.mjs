@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { parseLLMReply } from '../src/entity.js';
+
+let r = parseLLMReply('```json\n{"reply":"Salut","actions":[{"type":"spawn","object":"tree","count":5}]}\n```');
+assert.equal(r.reply, 'Salut');
+assert.equal(r.actions.length, 1);
+assert.equal(r.actions[0].object, 'tree');
+
+r = parseLLMReply('{"reply":"ok","actions":[{"type":"sky","mode":"night"},{"invalide":true},null]}');
+assert.equal(r.actions.length, 1);
+assert.equal(r.actions[0].mode, 'night');
+
+r = parseLLMReply('Je ne peux pas créer ça.');
+assert.equal(r.reply, 'Je ne peux pas créer ça.');
+assert.equal(r.actions.length, 0);
+
+r = parseLLMReply('texte avant {"reply":"trouvé","actions":[]} texte après');
+assert.equal(r.reply, 'trouvé');
+
+r = parseLLMReply('');
+assert.equal(r.actions.length, 0);
+assert.ok(r.reply.length > 0);
+
+r = parseLLMReply('{"actions":[{"type":"clear"}]}');
+assert.equal(r.actions.length, 1);
+
+console.log('entity parser tests OK');

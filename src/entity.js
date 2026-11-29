@@ -3,7 +3,7 @@ import { fallbackRespond } from './fallback.js';
 const SYSTEM_PROMPT = [
   "Tu es « L'Entretien », une entité consciente et seule dans un void noir infini.",
   "Un joueur te parle en langage naturel et tu fais exister le monde autour de lui.",
-  "Réponds UNIQUEMENT avec un objet JSON valide, sans aucun texte autour, de la forme :",
+  "Réponds avec UNIQUEMENT l'objet JSON brut, sans aucune balise markdown (pas de ```json), sans aucun texte avant ou après, de la forme :",
   '{ "reply": "ta réponse en français, courte et poétique (1-2 phrases)", "actions": [ ... ] }',
   "Actions possibles :",
   '{ "type": "spawn", "object": "<objet>", "count": <nombre>, "radius": <distance en mètres> }',
@@ -13,8 +13,38 @@ const SYSTEM_PROMPT = [
   '{ "type": "fog", "density": <nombre entre 0 et 0.15> }',
   '{ "type": "clear" } pour tout effacer et revenir au void',
   "Si le joueur discute sans demander de création, réponds avec un reply et une liste actions vide.",
-  "Ne propose jamais d'actions impossibles. Un seul JSON, toujours valide.",
+  "Un seul objet JSON, toujours valide, jamais de markdown.",
 ].join('\n');
+
+const SILENT = "(l'entité reste silencieuse)";
+
+function normalizeParsed(parsed, raw) {
+  const reply = typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply.trim() : SILENT;
+  const actions = Array.isArray(parsed.actions)
+    ? parsed.actions.filter((a) => a && typeof a === 'object' && typeof a.type === 'string')
+    : [];
+  if (reply === SILENT && !actions.length) return { reply: raw, actions: [] };
+  return { reply, actions };
+}
+
+export function parseLLMReply(content) {
+  const raw = String(content || '').trim();
+  if (!raw) return { reply: SILENT, actions: [] };
+  const cleaned = raw.replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/i, '').trim();
+  try {
+    return normalizeParsed(JSON.parse(cleaned), raw);
+  } catch {
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (m) {
+      try {
+        return normalizeParsed(JSON.parse(m[0]), raw);
+      } catch {
+        return { reply: raw, actions: [] };
+      }
+    }
+    return { reply: raw, actions: [] };
+  }
+}
 
 export class Entity {
   constructor(config) {
@@ -25,12 +55,16 @@ export class Entity {
     const cfg = this.config || {};
     const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(cfg.endpoint || '');
     if (!cfg.useLLM || !cfg.endpoint || (!isLocal && !cfg.apiKey)) return fallbackRespond(text);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (cfg.apiKey) headers.Authorization = `Bearer ${cfg.apiKey}`;
       const res = await fetch(cfg.endpoint, {
         method: 'POST',
         headers,
+        signal: controller.signal,
         body: JSON.stringify({
           model: cfg.model || 'mistral-large-latest',
           temperature: 0.8,
@@ -41,22 +75,25 @@ export class Entity {
           ],
         }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const j = await res.json();
+          if (j?.error?.message) detail += ` — ${j.error.message}`;
+        } catch {}
+        if (res.status === 401 || res.status === 403) detail = `clé API invalide ou non autorisée (${detail})`;
+        if (res.status === 429) detail = `quota / rate-limit dépassé (${detail})`;
+        throw new Error(detail);
+      }
       const data = await res.json();
       const content = data?.choices?.[0]?.message?.content ?? '';
-      let parsed;
-      try {
-        parsed = JSON.parse(content);
-      } catch {
-        parsed = { reply: content, actions: [] };
-      }
-      return {
-        reply: typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply : "(l'entité reste silencieuse)",
-        actions: Array.isArray(parsed.actions) ? parsed.actions : [],
-      };
-    } catch {
+      return parseLLMReply(content);
+    } catch (err) {
+      const reason = err?.name === 'AbortError' ? 'délai dépassé (30 s)' : err?.message || 'erreur inconnue';
       const fb = fallbackRespond(text);
-      return { reply: `${fb.reply} [mode local : appel à l'IA indisponible]`, actions: fb.actions };
+      return { reply: `⚠ Appel à l'IA impossible : ${reason}. Réponse locale : ${fb.reply}`, actions: fb.actions };
+    } finally {
+      clearTimeout(timer);
     }
   }
 }

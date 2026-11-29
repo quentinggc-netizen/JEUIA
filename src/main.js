@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { World } from './world.js';
 import { Entity } from './entity.js';
+import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.js';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
 const enterBtn = document.getElementById('enter');
 const messagesEl = document.getElementById('messages');
 const input = document.getElementById('input');
+const micBtn = document.getElementById('micBtn');
+const micInfo = document.getElementById('micInfo');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -103,15 +106,90 @@ async function sendMessage() {
   addMessage('moi', text);
   const pending = addMessage('entite', '…');
   world.pulse();
-  const res = await entity.send(text);
-  pending.textContent = res.reply;
-  world.applyActions(res.actions, camera.position);
-  if (res.actions && res.actions.length) world.pulse();
-  busy = false;
-  input.blur();
+  try {
+    const res = await entity.send(text);
+    pending.textContent = res.reply;
+    world.applyActions(res.actions, camera.position);
+    if (res.actions && res.actions.length) world.pulse();
+  } catch (err) {
+    pending.textContent = '⚠ Erreur interne : ' + (err?.message || String(err));
+  } finally {
+    busy = false;
+    input.blur();
+  }
 }
 
 const configPanel = document.getElementById('config');
+
+let recognizer = null;
+let recognizing = false;
+
+async function refreshMicInfo() {
+  if (!micInfo) return;
+  micInfo.textContent = 'Micro : détection en cours…';
+  const d = await detectMicrophone(navigator.mediaDevices);
+  micInfo.textContent = d.available ? `Micro détecté : ${d.devices.join(', ')}` : `Micro : ${d.reason}`;
+}
+
+const MIC_ERRORS = {
+  'not-allowed': 'permission micro refusée',
+  'no-speech': "je n'ai rien entendu",
+  'audio-capture': 'aucun micro utilisable',
+  network: 'service de reconnaissance vocale injoignable (connexion internet requise)',
+  'service-not-allowed': 'service de reconnaissance non autorisé',
+};
+
+micBtn.addEventListener('click', async () => {
+  if (recognizing) {
+    try { recognizer?.stop(); } catch {}
+    return;
+  }
+  const ok = await requestMicPermission(navigator.mediaDevices);
+  await refreshMicInfo();
+  if (!ok) {
+    addMessage('entite', '⚠ Permission micro refusée ou aucun micro détecté — écris-moi dans le chat.');
+    return;
+  }
+  recognizer = createRecognizer('fr-FR');
+  if (!recognizer) {
+    addMessage('entite', '⚠ Reconnaissance vocale indisponible dans cette fenêtre — écris-moi.');
+    return;
+  }
+  recognizer.onstart = () => {
+    recognizing = true;
+    micBtn.classList.add('active');
+    input.value = '';
+    input.placeholder = "Écoute… parle, la phrase s'envoie toute seule";
+  };
+  recognizer.onresult = (e) => {
+    let interim = '';
+    let final = '';
+    for (const r of e.results) {
+      if (r.isFinal) final += r[0].transcript;
+      else interim += r[0].transcript;
+    }
+    input.value = (final + interim).trim();
+    if (final.trim()) sendMessage();
+  };
+  recognizer.onerror = (e) => {
+    addMessage('entite', '⚠ Micro : ' + (MIC_ERRORS[e.error] || e.error || 'erreur inconnue'));
+  };
+  recognizer.onend = () => {
+    recognizing = false;
+    micBtn.classList.remove('active');
+    input.placeholder = "Parle à l'entité… (ex : « crée une forêt », « fais nuit »)";
+  };
+  try {
+    recognizer.start();
+  } catch {
+    recognizing = false;
+  }
+});
+
+document.getElementById('testMic').addEventListener('click', async () => {
+  await requestMicPermission(navigator.mediaDevices);
+  await refreshMicInfo();
+});
 document.querySelectorAll('#config .presets button').forEach((b) => {
   b.addEventListener('click', () => {
     const p = PRESETS[b.dataset.preset];
@@ -121,6 +199,7 @@ document.querySelectorAll('#config .presets button').forEach((b) => {
   });
 });
 document.getElementById('configBtn').addEventListener('click', () => {
+  refreshMicInfo();
   document.getElementById('useLLM').checked = !!config.useLLM;
   document.getElementById('endpoint').value = config.endpoint;
   document.getElementById('model').value = config.model;

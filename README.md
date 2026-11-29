@@ -32,6 +32,11 @@ Puis ouvrir [http://localhost:8000](http://localhost:8000). Avec Electron : `npm
 - Entrée ou T : parler à l'entité · Échap : relâcher la souris
 - ⚙ (haut droite) : configurer l'IA
 
+## Entrée vocale (micro)
+- Bouton **🎙** à côté du chat : demande la permission micro, puis écoute — la phrase transcrite (fr-FR) part automatiquement à l'entité. Un second clic stoppe l'écoute.
+- La détection des micros est aussi dans **⚙ → « Détecter le micro »** (liste les périphériques audio disponibles).
+- La reconnaissance vocale passe par le service de Chromium (connexion internet requise pour la transcription) ; le micro lui-même reste local. Sans micro/permission, le jeu le signale dans le chat et reste utilisable au clavier.
+
 ## Exemples de phrases
 
 « crée une forêt » · « fais nuit » · « ajoute de la pluie » · « crée une ville » · « la lune et les étoiles » · « un feu de camp » · « efface tout »
@@ -47,6 +52,13 @@ Pour brancher une vraie IA : ⚙ → préréglage **Mistral AI** (bouton), puis 
 - **Ollama en local (gratuit)** : préréglage Ollama, endpoint `http://localhost:11434/v1/chat/completions`, modèle ex. `llama3.2`. Lancer Ollama avec `OLLAMA_ORIGINS=* ollama serve` pour autoriser les requêtes du navigateur. Sans clé requise côté local.
 
 Sans clé (hors endpoint local), le jeu passe directement en mode local hors-ligne.
+
+### Dépannage : l'entité est silencieuse ou ne crée rien
+- Le chat affiche désormais l'erreur exacte (`⚠ Appel à l'IA impossible : …`) : 401/403 = clé invalide, 429 = quota dépassé, délai 30 s = réseau bloqué.
+- Vérifie ⚙ : case « Utiliser une vraie IA » cochée, préréglage Mistral, clé copiée en entier (sans espaces).
+- Dans l'exe, `F12` ouvre la console développeur : les erreurs réseau y apparaissent.
+- En cas d'échec de l'IA, le jeu répond en **mode local** et crée quand même (préfixe `⚠ … Réponse locale :`).
+- Le modèle doit renvoyer du JSON brut ; le parseur tolère désormais les balises ```json et le texte autour.
 
 L'IA reçoit un prompt système qui la contraint à répondre **uniquement en JSON** :
 
