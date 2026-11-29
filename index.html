@@ -32,6 +32,7 @@
   <div id="inputRow">
     <span id="prompt">›</span>
     <input id="input" type="text" autocomplete="off" placeholder="Parle à l'entité… (ex : « crée une forêt », « fais nuit »)">
+    <button id="micBtn" title="Parler à l'entité avec le micro (reconnaissance vocale)">🎙</button>
   </div>
 </div>
 
@@ -47,6 +48,8 @@
   <label>Modèle<input id="model" type="text" spellcheck="false"></label>
   <label>Clé API<input id="apiKey" type="password" placeholder="reste dans ton navigateur uniquement"></label>
   <p class="hint">Préréglage **Mistral AI** par défaut : clé API sur <code>console.mistral.ai</code> (section API keys). La clé reste dans ton navigateur uniquement.<br>Ollama local : <code>http://localhost:11434/v1/chat/completions</code> (lancer avec <code>OLLAMA_ORIGINS=* ollama serve</code>).</p>
+  <p class="hint" id="micInfo">Micro : détection en attente…</p>
+  <button id="testMic">Détecter le micro</button>
   <button id="saveConfig">Enregistrer</button>
   <button id="closeConfig">Fermer</button>
 </div>
