@@ -408,6 +408,44 @@ const BUILDERS = {
     }
     return g;
   },
+  villager() {
+    const g = new THREE.Group();
+    const skin = mat(pick([0xe8b88a, 0xc98d5e, 0x8a5a3b, 0xf0c8a0]));
+    const shirt = mat(pick([0x4a6fa5, 0x7a4a3a, 0x4a7a5a, 0x8a5a8a, 0xb0a080]));
+    const pants = mat(pick([0x3a3a44, 0x5a4a3a, 0x2f3b2f]));
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.55, 6), pants);
+    legL.position.set(-0.12, 0.275, 0);
+    g.add(legL);
+    const legR = legL.clone();
+    legR.position.x = 0.12;
+    g.add(legR);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.65, 0.3), shirt);
+    torso.position.y = 0.875;
+    g.add(torso);
+    const armGeo = new THREE.BoxGeometry(0.12, 0.5, 0.12);
+    armGeo.translate(0, -0.2, 0);
+    const armL = new THREE.Mesh(armGeo, shirt);
+    armL.position.set(-0.32, 1.15, 0);
+    g.add(armL);
+    const armR = new THREE.Mesh(armGeo, shirt);
+    armR.position.set(0.32, 1.15, 0);
+    g.add(armR);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), skin);
+    head.position.y = 1.45;
+    g.add(head);
+    const eyeMat = mat(0x222228);
+    for (const ex of [-0.07, 0.07]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), eyeMat);
+      eye.position.set(ex, 1.48, 0.17);
+      g.add(eye);
+    }
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.18, 8), mat(pick([0x6b4a2b, 0x8a3a3a, 0x3a5a3a])));
+    hat.position.y = 1.66;
+    g.add(hat);
+    g.userData.armL = armL;
+    g.userData.armR = armR;
+    return g;
+  },
   bench() {
     const g = new THREE.Group();
     const wm = mat(0x7a5c3e);
@@ -788,6 +826,16 @@ export class World {
     } else if (kind === 'windmill') {
       entry.update = (dt, e) => {
         if (e.obj.userData.blades) e.obj.userData.blades.rotation.z += dt * 1.5;
+      };
+    } else if (kind === 'villager') {
+      entry.baseY = obj.position.y;
+      entry.update = (dt, e) => {
+        e.t += dt;
+        e.obj.position.y = e.baseY + Math.abs(Math.sin(e.t * 2)) * 0.04;
+        if (e.obj.userData.armL) {
+          e.obj.userData.armL.rotation.z = 0.15 + Math.sin(e.t * 2) * 0.18;
+          e.obj.userData.armR.rotation.z = -0.15 - Math.sin(e.t * 2) * 0.18;
+        }
       };
     }
     this.dynamics.add(entry);

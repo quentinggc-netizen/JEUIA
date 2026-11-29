@@ -5,7 +5,7 @@ import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.
 import { speak, stopSpeaking, voiceAvailable, listVoices } from './voice.js';
 import { MusicBox } from './music.js';
 
-const VERSION = '0.5.1';
+const VERSION = '0.5.2';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -129,6 +129,16 @@ let voiceOn = localStorage.getItem('entretien.voice') !== '0';
 let musicOn = localStorage.getItem('entretien.music') === '1';
 const voiceBtn = document.getElementById('voiceBtn');
 const musicBtn = document.getElementById('musicBtn');
+const previewBtn = document.getElementById('previewBtn');
+if (previewBtn) {
+  previewBtn.addEventListener('click', () => {
+    const fx = -Math.sin(yaw);
+    const fz = -Math.cos(yaw);
+    world.spawn('villager', 1, 5, camera.position, { at: { x: fx * 3, z: fz * 3 } });
+    world.pulse();
+    addMessage('entite', "Aperçu d'un habitant (3 m devant toi) — avance avec Z/WASD pour l'inspecter. « crée un habitant » pour en placer par le chat.");
+  });
+}
 
 function refreshMediaButtons() {
   if (voiceBtn) voiceBtn.classList.toggle('on', voiceOn && voiceAvailable());

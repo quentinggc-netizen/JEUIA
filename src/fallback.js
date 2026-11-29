@@ -52,6 +52,7 @@ const OBJECTS = [
   { keys: ['sculpture', 'suzanne'], object: 'suzanne', count: 1, radius: 8, replies: ["Une sculpture irisée flotte.", ""] },
   { keys: ['robot3d'], object: 'robot3d', count: 1, radius: 8, replies: ["Un vrai robot 3D apparaît.", ""] },
   { keys: ['boombox', 'radio', 'enceinte'], object: 'boombox', count: 1, radius: 6, replies: ["Une boombox flotte.", ""] },
+  { keys: ['habitant', 'villager', 'paysan', 'personne', 'bonhomme'], object: 'villager', count: 1, radius: 6, replies: ["Un habitant apparaît devant toi.", "Quelqu'un rejoint le void."] },
 ];
 
 const SKIES = [

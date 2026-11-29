@@ -56,6 +56,12 @@ const p = [...w.dynamics].find((e) => e.kind === 'path');
 assert.ok(p, 'action path doit créer une entrée path');
 assert.ok(p.obj.children.length >= 4, 'le chemin doit avoir plusieurs segments');
 
+w.applyActions([{ type: 'spawn', object: 'villager', count: 1 }], { x: 0, z: 0 });
+const v = [...w.dynamics].find((e) => e.kind === 'villager');
+assert.ok(v, 'villager doit être spawnable');
+assert.ok(v.obj.userData.armL && v.obj.userData.armR, 'le villager doit avoir des bras animables');
+assert.equal(typeof v.update, 'function', 'le villager doit avoir une animation idle');
+
 w.applyActions([{ type: 'clear' }]);
 
 console.log('world tests OK');

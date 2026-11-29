@@ -127,3 +127,7 @@ node --check src/main.js          # vérif syntaxe des modules
 - Multijoueur : plusieurs joueurs, même entité, même monde partagé
 - Terrain et biomes procéduraux plus riches
 - Objectifs ou quêtes proposés par l'entité elle-même
+
+## Habitant (aperçu, v0.5.2)
+- Modèle procédural simple animé (bras qui balancent, petit balancement) : bouton **👁** en haut à droite = un habitant apparaît à 3 m devant toi, ou « crée un habitant » dans le chat / via l'IA (`villager` dans la liste des objets).
+- Prochaine étape prévue : comportement des habitants (errance, salut, réactions à l'entité).
