@@ -37,11 +37,16 @@
 
 <div id="config" class="hidden">
   <h2>ENTITÉ (IA)</h2>
+  <div class="presets">
+    <button type="button" data-preset="mistral">Mistral AI</button>
+    <button type="button" data-preset="openai">OpenAI</button>
+    <button type="button" data-preset="ollama">Ollama (local)</button>
+  </div>
   <label style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="useLLM"> Utiliser une vraie IA (LLM)</label>
   <label>Endpoint (OpenAI-compatible)<input id="endpoint" type="text" spellcheck="false"></label>
   <label>Modèle<input id="model" type="text" spellcheck="false"></label>
   <label>Clé API<input id="apiKey" type="password" placeholder="reste dans ton navigateur uniquement"></label>
-  <p class="hint">Sans clé : entité locale hors-ligne (le jeu marche quand même).<br>Ollama local : <code>http://localhost:11434/v1/chat/completions</code> (lancer avec <code>OLLAMA_ORIGINS=* ollama serve</code>).</p>
+  <p class="hint">Préréglage **Mistral AI** par défaut : clé API sur <code>console.mistral.ai</code> (section API keys). La clé reste dans ton navigateur uniquement.<br>Ollama local : <code>http://localhost:11434/v1/chat/completions</code> (lancer avec <code>OLLAMA_ORIGINS=* ollama serve</code>).</p>
   <button id="saveConfig">Enregistrer</button>
   <button id="closeConfig">Fermer</button>
 </div>

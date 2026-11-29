@@ -23,7 +23,8 @@ export class Entity {
 
   async send(text) {
     const cfg = this.config || {};
-    if (!cfg.useLLM || !cfg.endpoint) return fallbackRespond(text);
+    const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(cfg.endpoint || '');
+    if (!cfg.useLLM || !cfg.endpoint || (!isLocal && !cfg.apiKey)) return fallbackRespond(text);
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (cfg.apiKey) headers.Authorization = `Bearer ${cfg.apiKey}`;
@@ -31,7 +32,7 @@ export class Entity {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          model: cfg.model || 'gpt-4o-mini',
+          model: cfg.model || 'mistral-large-latest',
           temperature: 0.8,
           response_format: { type: 'json_object' },
           messages: [

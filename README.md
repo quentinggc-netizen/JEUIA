@@ -40,9 +40,13 @@ Puis ouvrir [http://localhost:8000](http://localhost:8000). Avec Electron : `npm
 
 Par défaut, le jeu fonctionne **hors-ligne** : une entité locale (parser de commandes en français/anglais) interprète tes phrases et produit des actions.
 
-Pour brancher une vraie IA : ⚙ → cocher « Utiliser une vraie IA », renseigner endpoint + modèle + clé API (endpoint au format OpenAI-compatible). La clé reste dans le navigateur (localStorage) et n'est envoyée qu'à l'endpoint choisi.
+Pour brancher une vraie IA : ⚙ → préréglage **Mistral AI** (bouton), puis clé API + « Enregistrer ». La clé reste dans le navigateur (localStorage) et n'est envoyée qu'à l'endpoint choisi.
 
-Ollama en local : endpoint `http://localhost:11434/v1/chat/completions`, modèle ex. `llama3.2`. Lancer Ollama avec `OLLAMA_ORIGINS=* ollama serve` pour autoriser les requêtes du navigateur.
+- **Mistral AI (par défaut)** : endpoint `https://api.mistral.ai/v1/chat/completions`, modèle `mistral-large-latest` (ou `ministral-8b-latest` pour moins cher), clé API créée sur [console.mistral.ai](https://console.mistral.ai) (section API keys)
+- **OpenAI** : préréglage OpenAI, endpoint `https://api.openai.com/v1/chat/completions`, modèle `gpt-4o-mini`
+- **Ollama en local (gratuit)** : préréglage Ollama, endpoint `http://localhost:11434/v1/chat/completions`, modèle ex. `llama3.2`. Lancer Ollama avec `OLLAMA_ORIGINS=* ollama serve` pour autoriser les requêtes du navigateur. Sans clé requise côté local.
+
+Sans clé (hors endpoint local), le jeu passe directement en mode local hors-ligne.
 
 L'IA reçoit un prompt système qui la contraint à répondre **uniquement en JSON** :
 

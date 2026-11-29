@@ -60,10 +60,16 @@ window.addEventListener('keyup', (e) => {
 });
 
 const DEFAULT_CONFIG = {
-  useLLM: false,
-  endpoint: 'https://api.openai.com/v1/chat/completions',
-  model: 'gpt-4o-mini',
+  useLLM: true,
+  endpoint: 'https://api.mistral.ai/v1/chat/completions',
+  model: 'mistral-large-latest',
   apiKey: '',
+};
+
+const PRESETS = {
+  mistral: { endpoint: 'https://api.mistral.ai/v1/chat/completions', model: 'mistral-large-latest' },
+  openai: { endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
+  ollama: { endpoint: 'http://localhost:11434/v1/chat/completions', model: 'llama3.2' },
 };
 let config = { ...DEFAULT_CONFIG };
 try {
@@ -106,6 +112,14 @@ async function sendMessage() {
 }
 
 const configPanel = document.getElementById('config');
+document.querySelectorAll('#config .presets button').forEach((b) => {
+  b.addEventListener('click', () => {
+    const p = PRESETS[b.dataset.preset];
+    if (!p) return;
+    document.getElementById('endpoint').value = p.endpoint;
+    document.getElementById('model').value = p.model;
+  });
+});
 document.getElementById('configBtn').addEventListener('click', () => {
   document.getElementById('useLLM').checked = !!config.useLLM;
   document.getElementById('endpoint').value = config.endpoint;
