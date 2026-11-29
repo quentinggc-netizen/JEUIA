@@ -5,7 +5,7 @@ import { detectMicrophone, requestMicPermission, createRecognizer } from './mic.
 import { speak, stopSpeaking, voiceAvailable, listVoices } from './voice.js';
 import { MusicBox } from './music.js';
 
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 
 const canvas = document.getElementById('scene');
 const overlay = document.getElementById('overlay');
@@ -57,6 +57,57 @@ camera.position.set(0, 2, 10);
 camera.rotation.order = 'YXZ';
 
 const world = new World(scene);
+
+let qualityLevel = 2;
+let autoQuality = true;
+{
+  const q = localStorage.getItem('entretien.quality');
+  if (q === 'auto') autoQuality = true;
+  else if (q !== null && !Number.isNaN(+q)) {
+    autoQuality = false;
+    qualityLevel = Math.min(2, Math.max(0, +q));
+  }
+}
+
+function applyQuality(level) {
+  qualityLevel = level;
+  if (!glOK) return;
+  const pr = [0.66, 1.0, Math.min(window.devicePixelRatio, 1.5)][level];
+  renderer.setPixelRatio(pr);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const shadows = level >= 1;
+  renderer.shadowMap.enabled = shadows;
+  if (world.sunLight) {
+    world.sunLight.castShadow = shadows;
+    if (world.sunLight.shadow.map) {
+      world.sunLight.shadow.map.dispose();
+      world.sunLight.shadow.map = null;
+    }
+    const ms = level === 2 ? 1024 : 512;
+    world.sunLight.shadow.mapSize.set(ms, ms);
+  }
+  if (world.moonLight) world.moonLight.castShadow = false;
+  scene.traverse((o) => {
+    if (o.material) {
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true;
+    }
+  });
+  world.lowSpec = level === 0;
+  console.log('[L\'Entretien] qualité =', ['basse', 'moyenne', 'haute'][level], 'pixelRatio', pr, 'ombres', shadows);
+}
+applyQuality(qualityLevel);
+
+function gpuInfo() {
+  if (!glOK) return 'WebGL indisponible';
+  try {
+    const gl = renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
+  } catch {
+    return 'inconnu';
+  }
+}
+console.log('[L\'Entretien] GPU =', gpuInfo());
 
 let modelManifest = [];
 try {
@@ -294,9 +345,26 @@ if (voiceSelect) {
   }
 }
 
+const qualitySelect = document.getElementById('qualitySelect');
+if (qualitySelect) {
+  qualitySelect.value = autoQuality ? 'auto' : String(qualityLevel);
+  qualitySelect.addEventListener('change', () => {
+    localStorage.setItem('entretien.quality', qualitySelect.value);
+    if (qualitySelect.value === 'auto') {
+      autoQuality = true;
+      applyQuality(2);
+    } else {
+      autoQuality = false;
+      applyQuality(+qualitySelect.value);
+    }
+  });
+}
+const gpuInfoEl = document.getElementById('gpuInfo');
+
 document.getElementById('configBtn').addEventListener('click', () => {
   refreshMicInfo();
   refreshVoiceSelect();
+  if (gpuInfoEl) gpuInfoEl.textContent = 'GPU : ' + gpuInfo() + ' — qualité : ' + (autoQuality ? 'auto' : ['basse', 'moyenne', 'haute'][qualityLevel]);
   document.getElementById('useLLM').checked = !!config.useLLM;
   document.getElementById('endpoint').value = config.endpoint;
   document.getElementById('model').value = config.model;
@@ -325,10 +393,27 @@ const wish = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 let frameCount = 0;
+const frameTimes = [];
+let lastQualityChange = 0;
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   frameCount++;
+  const now = performance.now();
+  frameTimes.push(now);
+  if (frameTimes.length > 90) frameTimes.shift();
+  if (autoQuality && glOK && frameTimes.length >= 60 && now - lastQualityChange > 4000) {
+    const fps = (frameTimes.length - 1) / ((frameTimes[frameTimes.length - 1] - frameTimes[0]) / 1000);
+    if (fps < 26 && qualityLevel > 0) {
+      applyQuality(qualityLevel - 1);
+      lastQualityChange = now;
+      frameTimes.length = 0;
+    } else if (fps > 55 && qualityLevel < 2) {
+      applyQuality(qualityLevel + 1);
+      lastQualityChange = now;
+      frameTimes.length = 0;
+    }
+  }
   if (locked && !chatActive()) {
     camera.updateMatrixWorld();
     camera.getWorldDirection(tmpF);

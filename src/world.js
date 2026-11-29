@@ -713,7 +713,7 @@ export class World {
     }
     this.scene.add(obj);
     const entry = this._track(obj, kind);
-    if (this.dynamics.size > 400) {
+    if (this.dynamics.size > 300) {
       const oldest = this.dynamics.values().next().value;
       this.scene.remove(oldest.obj);
       this._dispose(oldest.obj);
@@ -899,7 +899,7 @@ export class World {
     this.orbLight.intensity = 90 + this.pulseAmount * 90 + Math.sin(this.time * 7) * 5;
     this.stars.rotation.y += dt * 0.004;
 
-    if (this.weather) {
+    if (this.weather && (!this.lowSpec || (this.frameNo = (this.frameNo || 0) + 1) % 3 === 0)) {
       const p = this.weather.pts.geometry.attributes.position;
       const sp = this.weather.speed;
       for (let i = 0; i < p.count; i++) {

@@ -3,14 +3,14 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const wordMatch = (text, keys) => keys.some((k) => new RegExp(`(^|[^a-z0-9])${k}s?([^a-z0-9]|$)`).test(text));
 
 const OBJECTS = [
-  { keys: ['foret', 'bois'], object: 'tree', count: 14, radius: 22, replies: ["La forêt pousse autour de nous, arbre après arbre.", "Des arbres surgissent du noir. Le void respire enfin."] },
+  { keys: ['foret', 'bois'], object: 'tree', count: 10, radius: 22, replies: ["La forêt pousse autour de nous, arbre après arbre.", "Des arbres surgissent du noir. Le void respire enfin."] },
   { keys: ['sapin'], object: 'tree', count: 8, radius: 18, replies: ["Des sapins percent la brume.", "Une forêt de sapins apparaît."] },
   { keys: ['arbre'], object: 'tree', count: 3, radius: 12, replies: ["Voici des arbres.", "Ils poussent là, devant toi."] },
   { keys: ['montagne'], object: 'mountain', count: 2, radius: 35, replies: ["Des montagnes s'élèvent à l'horizon.", "La terre se soulève."] },
   { keys: ['rocher', 'pierre', 'caillou', 'bloc'], object: 'rock', count: 5, radius: 14, replies: ["Des rochers émergent du void.", "La pierre prend forme."] },
   { keys: ['maison', 'cabane', 'chalet'], object: 'house', count: 2, radius: 14, replies: ["Une maison apparaît. Quelqu'un pourrait y vivre.", "Un toit dans le noir."] },
-  { keys: ['ville'], object: 'house', count: 9, radius: 26, replies: ["Une petite ville naît autour de nous.", "Des maisons, des rues de lumière."] },
-  { keys: ['fleur'], object: 'flower', count: 12, radius: 12, replies: ["Des fleurs éclosent dans le void.", "La couleur revient peu à peu."] },
+  { keys: ['ville'], object: 'house', count: 7, radius: 26, replies: ["Une petite ville naît autour de nous.", "Des maisons, des rues de lumière."] },
+  { keys: ['fleur'], object: 'flower', count: 10, radius: 12, replies: ["Des fleurs éclosent dans le void.", "La couleur revient peu à peu."] },
   { keys: ['riviere', 'fleuve'], object: 'river', count: 1, radius: 18, replies: ["Une rivière traverse maintenant le monde.", "L'eau coule, claire et froide."] },
   { keys: ['lac', 'etang'], object: 'lake', count: 1, radius: 20, replies: ["Un lac s'étend, immobile.", "L'eau s'accumule en un lac profond."] },
   { keys: ['mer', 'ocean'], object: 'lake', count: 1, radius: 45, replies: ["Une mer entière apparaît à l'horizon.", "Le void devient océan."] },

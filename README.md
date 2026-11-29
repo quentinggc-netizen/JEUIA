@@ -38,7 +38,9 @@ Puis ouvrir [http://localhost:8000](http://localhost:8000). Avec Electron : `npm
 - **Mémoire** : à chaque message, l'entité reçoit l'**état actuel du monde** (`world.describeState()` : ciel, météo, chaque objet posé avec ses coordonnées) + les 8 derniers échanges. Elle ne recrée pas ce qui existe déjà.
 - **Création stricte** : le prompt système impose de ne créer/modifier/effacer **que** ce qui est demandé explicitement ; sinon `actions` est vide.
 
-## Animations, chemins et perfs (v0.5.0)
+## Animations, chemins et perfs (v0.5.x)
+- **Qualité auto-adaptative (v0.5.1)** : le jeu mesure le FPS en continu et ajuste tout seul (pixelRatio 1.5 → 1.0 → 0.66, ombres 1024 → 512 → off, météo allégée). Réglage manuel dans ⚙ : Auto / Haute / Moyenne / Basse (persisté). Le panneau ⚙ affiche aussi le **vrai GPU utilisé** (si « SwiftShader » apparaît, Chromium n'utilise pas ta carte graphique : sur Windows, va dans Paramètres → Système → Écran → Graphiques → ajoute `LEntretien.exe` → « Hautes performances »).
+- **Plafond d'objets** : 300 objets dynamiques max (le plus vieux est recyclé), libération mémoire GPU au `clear`.
 - **Modèles animés** : les GLB animaux/humains (cheval, renard, canard, flamant, perroquet, soldat, personnage, robot 3D) jouent leur animation embarquée (AnimationMixer, clip Walk/Run si errant, Idle sinon) **et errent** autour de leur point d'apparition (`"wander": true` dans le manifest).
 - **Chemins** : action `"path"` — `{"type":"path","from":{"x":-6,"z":0},"to":{"x":6,"z":0}}` (relatif au joueur), segments orientés automatiquement. L'IA peut donc « relier deux maisons ». Parser local : « crée un chemin / une route ».
 - **Optimisations graphiques** : pixelRatio plafonné à 1.5, `powerPreference: high-performance`, ombres 1024 (soleil seul), pluie/neige réduites, plafond de 400 objets dynamiques (les plus vieux sont supprimés), libération mémoire (dispose) à chaque `clear`.
